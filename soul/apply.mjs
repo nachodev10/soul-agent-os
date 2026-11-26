@@ -1,0 +1,132 @@
+import {
+  readFileSync,
+  writeFileSync,
+  copyFileSync,
+  mkdirSync,
+  readdirSync,
+  statSync,
+  existsSync,
+  rmSync,
+} from 'node:fs';
+import { join, dirname, extname, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const soul = dirname(fileURLToPath(import.meta.url));
+const root = dirname(soul);
+const brand = JSON.parse(readFileSync(join(soul, 'brand.json'), 'utf8'));
+const changed = new Set();
+const misses = [];
+
+const read = (path) => readFileSync(join(root, path), 'utf8');
+const write = (path, text) => {
+  if (read(path) === text) return;
+  writeFileSync(join(root, path), text);
+  changed.add(path);
+};
+const edit = (path, pairs) => {
+  if (!existsSync(join(root, path))) return misses.push(`${path} (file missing)`);
+  let text = read(path);
+  for (const [from, to] of pairs) {
+    const next = text.replace(from, to);
+    if (next === text && !text.includes(to)) misses.push(`${path}: ${String(from).slice(0, 70)}`);
+    text = next;
+  }
+  write(path, text);
+};
+const copy = (from, to) => {
+  mkdirSync(dirname(join(root, to)), { recursive: true });
+  const source = readFileSync(join(soul, from));
+  if (existsSync(join(root, to)) && readFileSync(join(root, to)).equals(source)) return;
+  copyFileSync(join(soul, from), join(root, to));
+  changed.add(to);
+};
+const walk = (dir, out = []) => {
+  if (!existsSync(join(root, dir))) return out;
+  for (const name of readdirSync(join(root, dir))) {
+    if (name === 'node_modules' || name.startsWith('.')) continue;
+    const path = join(dir, name);
+    if (statSync(join(root, path)).isDirectory()) walk(path, out);
+    else out.push(path);
+  }
+  return out;
+};
+
+const wordmarkJsx = `<span className="soul-wordmark">${brand.wordmark}<em>${brand.wordmarkSuffix}</em></span>`;
+const wordmarkHtml = `<span class="soul-wordmark">${brand.wordmark}<em>${brand.wordmarkSuffix}</em></span>`;
+
+copy('theme.css', 'src/web/soul-theme.css');
+for (const font of readdirSync(join(soul, 'fonts')))
+  copy(join('fonts', font), join('public/soul/fonts', font));
+copy('assets/favicon.svg', 'public/favicon.svg');
+copy('assets/favicon.ico', 'public/favicon.ico');
+copy('assets/apple-touch-icon.png', 'public/apple-touch-icon.png');
+copy('assets/logo.png', 'public/nod-logo.png');
+
+const entry = read('src/web/main.tsx');
+if (!entry.includes("import './soul-theme.css';")) {
+  const imports = [...entry.matchAll(/^import '\.\/[^']+\.css';\n/gm)];
+  if (!imports.length) misses.push('src/web/main.tsx: no CSS imports found');
+  else {
+    const last = imports.at(-1);
+    const at = last.index + last[0].length;
+    write(
+      'src/web/main.tsx',
+      `${entry.slice(0, at)}import './soul-theme.css';\n${entry.slice(at)}`,
+    );
+  }
+}
+
+edit('index.html', [
+  ['<title>Nod</title>', `<title>${brand.name}</title>`],
+  [/<span>Nod<\/span>/, wordmarkHtml],
+  [/content="#fafafa"/, `content="${brand.themeColorLight}"`],
+]);
+edit('public/theme-init.js', [
+  ["'#1e1b21'", `'${brand.themeColorDark}'`],
+  ["'#fdfcfe'", `'${brand.themeColorLight}'`],
+]);
+edit('src/web/components/sidebar.tsx', [['<span>Nod</span>', wordmarkJsx]]);
+edit('src/web/pages/onboarding/steps/welcome.tsx', [
+  ['<span aria-hidden="true">Nod</span>', `<span aria-hidden="true">${wordmarkJsx}</span>`],
+  [
+    'This is a preview version of Nod, developed by n8n',
+    `This is a preview version of ${brand.name}`,
+  ],
+]);
+edit('desktop/package.json', [
+  ['"productName": "Nod"', `"productName": "${brand.name}"`],
+  [/"description": "[^"]*"/, `"description": "${brand.tagline}"`],
+]);
+
+const textTargets = [
+  ...walk('src'),
+  ...walk('tests'),
+  ...walk('desktop/main'),
+  ...walk('desktop/preload'),
+  ...walk('public').filter((path) => extname(path) === '.html' || extname(path) === '.js'),
+  'index.html',
+].filter((path) =>
+  ['.ts', '.tsx', '.mjs', '.js', '.md', '.mdx', '.html', '.json'].includes(extname(path)),
+);
+
+for (const path of textTargets) {
+  const text = read(path);
+  const next = text.replace(/\bNod\b/g, brand.shortName);
+  if (next !== text) write(path, next);
+}
+
+for (const name of readdirSync(join(root, '.github/workflows'))) {
+  if (name.startsWith('soul-')) continue;
+  rmSync(join(root, '.github/workflows', name));
+  changed.add(`.github/workflows/${name}`);
+}
+copy('README.md', 'README.md');
+copy('MODIFICATIONS.md', 'MODIFICATIONS.md');
+
+if (misses.length) {
+  console.error('Soul branding: these hooks no longer match upstream and need a look:');
+  for (const miss of misses) console.error(`  - ${miss}`);
+  process.exitCode = 1;
+}
+console.log(`Soul branding applied to ${changed.size} files.`);
+for (const path of [...changed].sort()) console.log(`  ${relative(root, join(root, path))}`);

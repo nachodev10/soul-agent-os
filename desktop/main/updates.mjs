@@ -233,7 +233,7 @@ export function createUpdateSource({
         );
         if (
           feed.url !== direct(tag, manifest.update.file) ||
-          ![`Nod ${version}`, `nod ${version}`].includes(feed.name)
+          ![`Soul ${version}`, `nod ${version}`].includes(feed.name)
         )
           throw new Error('The desktop update feed does not match.');
         return {
@@ -424,8 +424,8 @@ export function createDesktopUpdater({
       return ready;
     },
     check() {
-      if (disposed) return Promise.reject(new Error('Nod is closing.'));
-      if (restarting) return Promise.reject(new Error('Nod is restarting.'));
+      if (disposed) return Promise.reject(new Error('Soul is closing.'));
+      if (restarting) return Promise.reject(new Error('Soul is restarting.'));
       if (checking) return checking;
       checking = (async () => {
         onStatus('checking');
@@ -453,13 +453,13 @@ export function createDesktopUpdater({
             const failed = (error) => finish(error);
             const downloaded = (_event, _notes, name) =>
               finish(
-                name === `nod ${candidate.version}` || name === `Nod ${candidate.version}`
+                name === `nod ${candidate.version}` || name === `Soul ${candidate.version}`
                   ? undefined
                   : new Error('The downloaded update does not match the selected version.'),
               );
             const unavailable = () =>
               finish(new Error('The selected desktop update is unavailable.'));
-            const aborted = () => finish(new Error('Nod is closing.'));
+            const aborted = () => finish(new Error('Soul is closing.'));
             const timeout = setTimeout(
               () => finish(new Error('The desktop update download timed out.')),
               downloadTimeout,
