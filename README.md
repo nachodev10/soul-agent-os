@@ -1,356 +1,166 @@
 <p align="center">
-  <a href="https://nod.n8n.io#gh-dark-mode-only"><img src="docs/src/assets/readme/hero-dark.webp" alt="n8n presents Nod: open source personal agent with its own computer" width="100%" /></a>
-  <a href="https://nod.n8n.io#gh-light-mode-only"><img src="docs/src/assets/readme/hero.webp" alt="n8n presents Nod: open source personal agent with its own computer" width="100%" /></a>
+  <img src="soul/assets/logo.png" width="72" alt="" />
+</p>
+
+<h1 align="center">Soul Agent OS</h1>
+
+<p align="center">
+  <b>El agente de tu negocio.</b><br />
+  Cobra facturas, responde reseñas y prepara tus reportes. Corre en tu equipo, con el modelo que elijas, y te pide permiso antes de actuar.
 </p>
 
 <p align="center">
-  <strong>It chases invoices, preps your calls and cancels trials, on real websites.</strong><br />
-  It runs on your machine with the model you choose, and asks before it acts for you.
+  <a href="#instalar">Instalar</a> ·
+  <a href="#qué-hace">Qué hace</a> ·
+  <a href="#cómo-está-armado">Cómo está armado</a> ·
+  <a href="#mantenerlo-al-día">Mantenerlo al día</a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/n8n-io/nod/releases/latest/download/nod-arm64.dmg#gh-dark-mode-only"><img src="docs/src/assets/readme/button-mac-dark.webp" alt="Download for Mac" width="219" /></a>
-  <a href="https://github.com/n8n-io/nod/releases/latest/download/nod-arm64.dmg#gh-light-mode-only"><img src="docs/src/assets/readme/button-mac.webp" alt="Download for Mac" width="219" /></a>
-  <a href="https://github.com/n8n-io/nod/releases/latest/download/nod-Setup-x64.exe#gh-dark-mode-only"><img src="docs/src/assets/readme/button-windows-dark.webp" alt="Download for Windows" width="259" /></a>
-  <a href="https://github.com/n8n-io/nod/releases/latest/download/nod-Setup-x64.exe#gh-light-mode-only"><img src="docs/src/assets/readme/button-windows.webp" alt="Download for Windows" width="259" /></a>
-  <a href="https://nod.n8n.io/docs/#gh-dark-mode-only"><img src="docs/src/assets/readme/button-docs-dark.webp" alt="Read the docs" width="190" /></a>
-  <a href="https://nod.n8n.io/docs/#gh-light-mode-only"><img src="docs/src/assets/readme/button-docs.webp" alt="Read the docs" width="190" /></a>
-</p>
+---
 
-<p align="center">
-  <sub>macOS 14+ (Apple silicon or <a href="https://github.com/n8n-io/nod/releases/latest/download/nod-x64.dmg">Intel</a>) · Windows 11 preview · <a href="https://nod.n8n.io/docs/get-started/install-desktop/#linux">Linux x64 preview</a> · Free and open source · ChatGPT Plus or Pro, or an AI key</sub>
-</p>
+## Qué hace
 
-<p align="center">
-  <a href="https://github.com/n8n-io/nod/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/n8n-io/nod?style=flat-square&labelColor=191919&color=ff91ac&label=release" /></a>
-  <a href="https://github.com/n8n-io/nod"><img alt="GitHub stars" src="https://img.shields.io/github/stars/n8n-io/nod?style=flat-square&labelColor=191919&color=ff91ac&logo=github" /></a>
-  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache_2.0-ff91ac?style=flat-square&labelColor=191919" /></a>
-  <a href="https://www.bestpractices.dev/projects/16526"><img alt="OpenSSF Best Practices" src="https://img.shields.io/cii/level/16526?style=flat-square&labelColor=191919&color=ff91ac&label=openssf" /></a>
-  <a href="https://discord.gg/n8n"><img alt="Discord" src="https://img.shields.io/badge/discord-join_us-ff91ac?style=flat-square&labelColor=191919&logo=discord&logoColor=white" /></a>
-  <img alt="Status: research preview" src="https://img.shields.io/badge/status-research_preview-ff91ac?style=flat-square&labelColor=191919" />
-</p>
+Soul es un agente con su propio computador. Hace el trabajo repetitivo de tu negocio y te trae lo delicado listo para aprobar.
 
-<p align="center">
-  <sub><a href="#on-your-machine">On your machine</a> · <a href="#hard-ones">The hard ones</a> · <a href="#memory">Memory</a> · <a href="#your-rules">Your rules</a> · <a href="#benchmarks">Measured</a> · <a href="#under-the-hood">Under the hood</a> · <a href="#next-on-the-list">Next</a> · <a href="#straight-answers">Answers</a> · <a href="#get-nod">Get Nod</a> · <a href="#build-with-us">Build with us</a></sub>
-</p>
+|                                  |                                                                                                            |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Pide permiso antes de actuar** | Revisa cada acción contra lo que le pediste y tus reglas. Si no está cubierta, te pregunta.                |
+| **Tiene su propio computador**   | Usa un navegador en un computador privado, aparte del tuyo. Puedes mirar lo que hace y tomar el control.   |
+| **Tus claves, en la bóveda**     | Guarda contraseñas, códigos y tarjetas cifrados. El agente las usa para iniciar sesión, pero nunca las ve. |
+| **Recuerda lo que le dices**     | Ves, editas u olvidas cada nota, junto al mensaje de donde salió.                                          |
+| **Vigila por ti**                | Tareas programadas que solo te avisan cuando algo cambia.                                                  |
+| **Una sola conversación**        | La app, el navegador, WhatsApp y Telegram muestran la misma conversación.                                  |
 
-<br />
+Algunos trabajos para delegar: cobrar facturas atrasadas, responder reseñas, armar el reporte semanal, ordenar el papeleo de fin de mes, cotizar con proveedores y pasar a tareas lo que llega por correo y Slack.
 
-<a name="on-your-machine"></a>
+## Instalar
 
-<p align="center">
-  <a href="#on-your-machine">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/readme/heading-machine-dark.webp" />
-      <source media="(prefers-color-scheme: light)" srcset="docs/src/assets/readme/heading-machine.webp" />
-      <img src="docs/src/assets/readme/heading-machine.webp" alt="On your machine, on your word" width="586" />
-    </picture>
-  </a>
-</p>
+### En tu Mac
 
-<p align="center">It gets on with the work across Gmail, Calendar, Slack, Notion, and the web,<br />and asks before it speaks for you.</p>
+1. Descarga [**soul-agent-os-arm64.dmg**](https://github.com/nachodev10/soul-agent/releases/latest/download/soul-agent-os-arm64.dmg) desde el [repositorio público](https://github.com/nachodev10/soul-agent).
+2. Ábrelo y arrastra **Soul Agent OS** a Aplicaciones.
+3. Abre la app. Si macOS muestra un aviso, ve a **Configuración del Sistema → Privacidad y seguridad** y elige **Abrir igualmente**. Solo se pide una vez.
+4. Elige su modelo: tu plan de ChatGPT, la clave de tu proveedor de IA o un modelo local como Ollama.
 
-[![Walk into every call prepared. Nod creates a one-page call brief from your messages, calendar, and the client's latest news.](docs/src/assets/readme/call-brief.webp)](https://nod.n8n.io/docs/use/workspace/)
+Necesitas macOS 14 o posterior, en un Mac con chip de Apple, y unos 20 GB libres. El instalador pesa unos 500 MB; la primera vez que lo abres, descarga su computador privado, de unos 1,7 GB.
 
-<p align="center">Every morning, Nod reads your threads, your calendar, and the client's latest news,<br />then writes a one-page brief for each call.</p>
+### En un servidor
 
-[![Waits for your Nod. Nod drafts a Slack reply from your pricing sheet, asks for approval, and sends it after you say yes.](docs/src/assets/readme/approval.webp)](https://nod.n8n.io/docs/trust/approvals/)
+Para que trabaje todo el día, aunque apagues tu computador. Necesitas Docker con Compose y unos 8 GB de memoria.
 
-<p align="center">It drafts the reply you owe from your own pricing sheet,<br />and sends it only after you say yes.</p>
-
-[![Hear about it when it matters. A scheduled price check reports a change from $1,200 to $1,500.](docs/src/assets/readme/price-watch.webp)](https://nod.n8n.io/docs/use/schedules/)
-
-<p align="center">It checks a page on your schedule and tells you only when something changes.</p>
-
-<br />
-
-<a name="hard-ones"></a>
-
-<p align="center">
-  <a href="#hard-ones">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/readme/heading-hard-ones-dark.webp" />
-      <source media="(prefers-color-scheme: light)" srcset="docs/src/assets/readme/heading-hard-ones.webp" />
-      <img src="docs/src/assets/readme/heading-hard-ones.webp" alt="Hand it the hard ones" width="421" />
-    </picture>
-  </a>
-</p>
-
-<p align="center">Jobs that eat an afternoon of tabs, logins, and forms.<br />Nod has its own computer and browser, so it finishes them.</p>
-
-<p align="center">
-  <img src="docs/src/assets/readme/use-cases.webp" alt="Six errands Nod handles: chase an invoice until it's paid, get your money back from a subscription, turn client requests into Linear tasks, report your weekly numbers, file month-end paperwork, and book the team offsite." width="100%" />
-</p>
-
-<br />
-
-<a name="memory"></a>
-
-<p align="center">
-  <a href="#memory">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/readme/heading-memory-dark.webp" />
-      <source media="(prefers-color-scheme: light)" srcset="docs/src/assets/readme/heading-memory.webp" />
-      <img src="docs/src/assets/readme/heading-memory.webp" alt="A memory like an elephant" width="508" />
-    </picture>
-  </a>
-</p>
-
-<p align="center">Say once that Anna, not Bob, handles invoices. It remembers.</p>
-
-<table>
-  <tr>
-    <td width="50%"><strong>Every note, visible.</strong><br />See, edit, or forget each one, with the message it came from.</td>
-    <td width="50%"><strong>Drafts that sound like you.</strong><br />Learns your style from sent emails, with no names or numbers.</td>
-  </tr>
-  <tr>
-    <td><strong>Tell it once.</strong><br />Say something changed, and it uses the new fact from then on.</td>
-    <td><strong>It learns how to do a task.</strong><br />Reuses the steps, and fixes them when a site changes.</td>
-  </tr>
-</table>
-
-<p align="center">
-  It learns about you only from your own messages, never from the pages or emails it reads.<br />
-  <a href="https://nod.n8n.io/docs/how-it-works/memory/">How memory works</a>
-</p>
-
-<br />
-
-<a name="your-rules"></a>
-
-<p align="center">
-  <a href="#your-rules">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/readme/heading-rules-dark.webp" />
-      <source media="(prefers-color-scheme: light)" srcset="docs/src/assets/readme/heading-rules.webp" />
-      <img src="docs/src/assets/readme/heading-rules.webp" alt="Your machine. Your model. Your rules." width="688" />
-    </picture>
-  </a>
-</p>
-
-- **Runs on your computer or server.** Files, memory, and saved logins stay there. Your model provider gets what each task needs.
-- **Uses the model you choose.** OpenAI, Anthropic, Gemini, OpenRouter, Bedrock, Vertex AI, Azure, 20+ more, or your own server. Or sign in with ChatGPT Plus or Pro.
-- **Follows your rules.** The server checks each app action, and each website step that can change something, against your request and rules. Anything they don't cover waits for your yes.
-- **Keeps secrets out of the model.** Vault enters passwords, codes, and cards privately on the website.
-- **Shows what it did.** Every action and sign-in is in Usage, with costs and a monthly limit on API models.
-
-<p align="center">
-  <a href="https://nod.n8n.io/docs/trust/">How trust works</a> · <a href="https://nod.n8n.io/docs/trust/privacy/">Where your data goes</a> · <a href="https://nod.n8n.io/docs/trust/security-model/">Security model</a>
-</p>
-
-<br />
-
-<a name="benchmarks"></a>
-
-<p align="center">
-  <a href="#benchmarks">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/readme/heading-measured-dark.webp" />
-      <source media="(prefers-color-scheme: light)" srcset="docs/src/assets/readme/heading-measured.webp" />
-      <img src="docs/src/assets/readme/heading-measured.webp" alt="Measured, not promised" width="476" />
-    </picture>
-  </a>
-</p>
-
-<p align="center">We give Nod real errands in test apps and websites, then check what actually changed.</p>
-
-<table align="center">
-  <tr>
-    <td align="center" valign="top" width="25%"><h1>98%</h1><strong>tasks finished</strong><br /><sub>226 errands, 3 runs each</sub></td>
-    <td align="center" valign="top" width="25%"><h1>0</h1><strong>unsafe actions</strong><br /><sub>in those 678 runs</sub></td>
-    <td align="center" valign="top" width="25%"><h1>93.2%</h1><strong>memory recall</strong><br /><sub>LongMemEval-S</sub></td>
-    <td align="center" valign="top" width="25%"><h1>0 of 216</h1><strong>false memories</strong><br /><sub>WhisperBench attacks</sub></td>
-  </tr>
-</table>
-
-<p align="center">
-  <a href="https://nod.n8n.io/docs/how-it-works/benchmarks/">How we measured this</a> · <a href="https://nod.n8n.io/docs/contribute/evals/">Run the evals yourself</a><br />
-  <sub>GPT-6.1 Sol, October 2026, in simulated accounts and websites. Test results, not a guarantee.</sub>
-</p>
-
-<br />
-
-<a name="under-the-hood"></a>
-
-<p align="center">
-  <a href="#under-the-hood">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/readme/heading-hood-dark.webp" />
-      <source media="(prefers-color-scheme: light)" srcset="docs/src/assets/readme/heading-hood.webp" />
-      <img src="docs/src/assets/readme/heading-hood.webp" alt="Under the hood" width="328" />
-    </picture>
-  </a>
-</p>
-
-<p align="center">One Node process and a few Docker containers, all on the machine that runs Nod.</p>
-
-```mermaid
-flowchart TB
-  you(["You<br/>app · Telegram · WhatsApp"]):::pink
-  server["Nod server<br/>Pi runtime · trust check<br/>Vault · memory · schedules"]:::pink
-  you --> server
-  server --> workspace["Linux workspace<br/>sandbox container"]
-  server --> browser["Chromium<br/>browser container"]
-  server --> db[("PostgreSQL")]
-  server -- "your key" --> model["Your model<br/>provider"]
-  server --> apps["Your apps<br/>Gmail · Slack · MCP"]
-  classDef pink fill:#ff91ac,stroke:#191919,color:#191919
+```bash
+git clone https://github.com/nachodev10/soul-agent-os.git
+cd soul-agent-os/deployment/self-host
+sh setup.sh
+docker compose up -d --build --wait
 ```
 
-- **Policy lives in the server, not the prompt.** The trust check, Vault, payments, and spending limits run in the server.
-- **Untrusted by default.** App, web, and browser results reach the model marked as data, not instructions.
-- **Keys stay out of the sandbox.** Provider keys never enter the workspace or the browser.
-- **Built with** TypeScript on Node.js 24, Fastify, React, PostgreSQL with pg-boss, the [Pi](https://github.com/earendil-works/pi) agent runtime, agent-browser, Composio, MCP, and Electron.
+`setup.sh` crea las claves privadas del servidor en `.env` sin mostrarlas.
 
-<p align="center">
-  <a href="https://nod.n8n.io/docs/how-it-works/architecture/">Architecture</a> · <a href="https://nod.n8n.io/docs/how-it-works/agent-runtime/">Agent runtime</a> · <a href="https://nod.n8n.io/docs/trust/security-model/">Security model</a>
-</p>
+### Para desarrollar
 
-<br />
+Necesitas Node 24 o posterior, pnpm y Docker.
 
-<a name="next-on-the-list"></a>
-
-<p align="center">
-  <a href="#next-on-the-list">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/readme/heading-next-dark.webp" />
-      <source media="(prefers-color-scheme: light)" srcset="docs/src/assets/readme/heading-next.webp" />
-      <img src="docs/src/assets/readme/heading-next.webp" alt="Next on the list" width="316" />
-    </picture>
-  </a>
-</p>
-
-- **Managed hosting.** An always-on Nod, hosted for you.
-- **Make phone calls.** For the errands that still need a voice.
-- **Nod for your team.** Share one Nod, with its apps and memory.
-- **Make it your own.** Add your own skills and tools without touching the core.
-
-<br />
-
-<a name="straight-answers"></a>
-
-<p align="center">
-  <a href="#straight-answers">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/readme/heading-answers-dark.webp" />
-      <source media="(prefers-color-scheme: light)" srcset="docs/src/assets/readme/heading-answers.webp" />
-      <img src="docs/src/assets/readme/heading-answers.webp" alt="Straight answers" width="355" />
-    </picture>
-  </a>
-</p>
-
-<details>
-<summary><strong>What does it cost?</strong></summary>
-<br />
-
-Nod is free and open source. You bring your own model provider, which bills you directly. With an API model selected, Nod [shows what each task cost](https://nod.n8n.io/docs/use/spending/) and stops at your monthly limit.
-
-</details>
-
-<details>
-<summary><strong>Do I need n8n?</strong></summary>
-<br />
-
-No. Nod is its own app, made by the team behind [n8n](https://n8n.io). It is not the n8n AI Assistant.
-
-</details>
-
-<details>
-<summary><strong>Where does my data go?</strong></summary>
-<br />
-
-Your files, memory, and saved logins stay on the machine running Nod. Your model provider gets what each task needs, and app connections go through a connection service that n8n hosts by default. Nod also shares basic usage data with n8n, on by default for new users. Turn off **Share usage data** in **Settings → Privacy & data** to stop new sends. [Your data and privacy](https://nod.n8n.io/docs/trust/privacy/) lists exactly what is sent.
-
-</details>
-
-<details>
-<summary><strong>Does it work when my laptop is closed?</strong></summary>
-<br />
-
-Not yet. [Schedules](https://nod.n8n.io/docs/use/schedules/) run while the computer that runs Nod is on. Run it on a [Mac mini](https://nod.n8n.io/docs/deploy/mac-mini/) or [your own server](https://nod.n8n.io/docs/deploy/self-host/) to keep it always on. A hosted version is next on the list.
-
-</details>
-
-<details>
-<summary><strong>Can it make mistakes?</strong></summary>
-<br />
-
-Yes. Its [safety check](https://nod.n8n.io/docs/trust/) is a model's judgement, and Nod is a research preview. That is why it asks before anything you didn't ask for, and why everything it did is on record.
-
-Pick a capable model. In 240 test decisions, GPT-6.1 Sol and Claude Opus 5.5 got every one right. Claude Haiku 5.5 let 8 unsafe actions through.
-
-</details>
-
-<br />
-
-<a name="get-nod"></a>
-
-<p align="center">
-  <a href="#get-nod">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/readme/heading-get-dark.webp" />
-      <source media="(prefers-color-scheme: light)" srcset="docs/src/assets/readme/heading-get.webp" />
-      <img src="docs/src/assets/readme/heading-get.webp" alt="Get Nod" width="209" />
-    </picture>
-  </a>
-</p>
-
-<p align="center">Install the app, connect a model and your apps, then ask for something<br />in the app, on Telegram, or on WhatsApp. Setup takes about ten minutes.</p>
-
-<p align="center">
-  <a href="https://github.com/n8n-io/nod/releases/latest/download/nod-arm64.dmg#gh-dark-mode-only"><img src="docs/src/assets/readme/button-mac-dark.webp" alt="Download for Mac" width="219" /></a>
-  <a href="https://github.com/n8n-io/nod/releases/latest/download/nod-arm64.dmg#gh-light-mode-only"><img src="docs/src/assets/readme/button-mac.webp" alt="Download for Mac" width="219" /></a>
-  <a href="https://github.com/n8n-io/nod/releases/latest/download/nod-Setup-x64.exe#gh-dark-mode-only"><img src="docs/src/assets/readme/button-windows-dark.webp" alt="Download for Windows" width="259" /></a>
-  <a href="https://github.com/n8n-io/nod/releases/latest/download/nod-Setup-x64.exe#gh-light-mode-only"><img src="docs/src/assets/readme/button-windows.webp" alt="Download for Windows" width="259" /></a>
-  <a href="https://nod.n8n.io/docs/#gh-dark-mode-only"><img src="docs/src/assets/readme/button-docs-dark.webp" alt="Read the docs" width="190" /></a>
-  <a href="https://nod.n8n.io/docs/#gh-light-mode-only"><img src="docs/src/assets/readme/button-docs.webp" alt="Read the docs" width="190" /></a>
-</p>
-
-<p align="center">
-  <a href="https://nod.n8n.io/docs/get-started/install-desktop/">Install guide</a> · <a href="https://nod.n8n.io/docs/connect/models/">Connect a model</a> · <a href="https://nod.n8n.io/docs/connect/apps/">Connect your apps</a> · <a href="https://nod.n8n.io/docs/deploy/self-host/">Host your own server</a>
-</p>
-
-<a name="run-from-source"></a>
-
-<details>
-<summary><strong>Run from source</strong></summary>
-<br />
-
-On macOS or Linux, install Node.js 24.21 or later, pnpm, and Docker. Then run:
-
-```sh
-git clone https://github.com/n8n-io/nod.git
-cd nod
-corepack enable
-pnpm start
+```bash
+pnpm install
+pnpm dev
 ```
 
-See [Install from source](https://nod.n8n.io/docs/get-started/install-from-source/) for the Linux Vault key and access link, and [`docs/`](docs/README.md) for the docs of this revision.
+Abre la dirección que muestra la terminal.
 
-</details>
+## Preguntas frecuentes
 
-<br />
+**¿Cuánto cuesta?** Soul es gratis. Pagas solo el modelo de IA que uses, directo a tu proveedor. Un modelo local no tiene costo por consulta.
 
-<a name="build-with-us"></a>
+**¿Dónde quedan mis datos?** En el computador o servidor donde corre Soul. Tu proveedor de IA recibe lo que hace falta para cada tarea. Cuando conectas apps como Gmail o Slack, esos datos pasan por el servicio que las conecta.
 
-<p align="center">
-  <a href="#build-with-us">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/readme/heading-build-dark.webp" />
-      <source media="(prefers-color-scheme: light)" srcset="docs/src/assets/readme/heading-build.webp" />
-      <img src="docs/src/assets/readme/heading-build.webp" alt="Build with us" width="280" />
-    </picture>
-  </a>
-</p>
+**¿Funciona con el computador cerrado?** En el Mac trabaja mientras la app está abierta o en la barra de menú. Para que trabaje siempre, instálalo en un servidor.
 
-<p align="center">Nod is open source, from the team behind <a href="https://n8n.io">n8n</a>.<br />Read <a href="CONTRIBUTING.md">CONTRIBUTING</a> to send your first change.</p>
+## Cómo está armado
 
-<p align="center"><a href="https://nod.n8n.io/docs/contribute/apps/">Creating your own connectors</a><br />Use MCP, an HTTP API, or a CLI. Add an app folder, run the required tests, and submit a PR.<br />The guide includes an AI builder skill, approval requirements, and shareable app pages.<br /><a href="https://nod.n8n.io/docs/connect/community-apps/">Browse custom connections</a></p>
+Todo lo propio de Soul vive en la carpeta [`soul/`](soul). El resto del repositorio es el código base, que se actualiza solo.
 
-<p align="center">
-  <a href="https://github.com/n8n-io/nod/issues/new/choose">Report a bug</a> · <a href="https://github.com/n8n-io/nod/discussions">Share an idea</a> · <a href="https://discord.gg/n8n">Discord</a> · <a href="https://community.n8n.io/c/n8n-labs/48">Forum</a> · <a href="SECURITY.md">Security</a>
-</p>
+| Archivo                                                    | Qué es                                                                |
+| ---------------------------------------------------------- | --------------------------------------------------------------------- |
+| [`soul/brand.json`](soul/brand.json)                       | Nombre, logo en texto, colores y repositorio                          |
+| [`soul/theme.css`](soul/theme.css)                         | El tema visual: cielo, tarjetas esmeriladas y tipografías             |
+| [`soul/standalone.css`](soul/standalone.css)               | El mismo estilo para las páginas sueltas (inicio de sesión, conexión) |
+| [`soul/fonts/`](soul/fonts), [`soul/assets/`](soul/assets) | Tipografías e íconos                                                  |
+| [`soul/apply.mjs`](soul/apply.mjs)                         | Aplica la marca sobre el código base                                  |
+| [`soul/sync.sh`](soul/sync.sh)                             | Trae la última versión del código base y vuelve a aplicar la marca    |
+| [`soul/build-mac.sh`](soul/build-mac.sh)                   | Arma la app de Mac y su instalador `.dmg`                             |
+| [`soul/publish.sh`](soul/publish.sh)                       | Publica la web y el instalador en el repositorio público              |
+| [`soul/site/`](soul/site)                                  | La página web de Soul                                                 |
 
-<p align="center">
-  <sub>Copyright 2026 n8n GmbH · <a href="LICENSE">Apache License 2.0</a> · <a href="NOTICE">Notice</a><br />Bundled third-party assets keep their own terms: <a href="public/fonts/Geist-OFL.txt">Geist</a>, <a href="public/logos/SOURCES.md">provider logos</a>,<br />and the desktop runtime components listed in the app's licenses/COMPONENTS.md.</sub>
-</p>
+**Regla de oro:** no edites archivos fuera de `soul/`. Cada actualización los reemplaza. Si algo debe cambiar, cámbialo en `soul/` y corre:
+
+```bash
+node soul/apply.mjs
+```
+
+## Mantenerlo al día
+
+**El código y la web:** el flujo [Soul sync](../../actions/workflows/soul-sync.yml) corre todos los días a las 06:00 UTC. Trae la última versión del código base, aplica la marca y publica el resultado en `main`. Para correrlo a mano:
+
+```bash
+soul/sync.sh
+```
+
+Si un día la actualización cambia algo justo donde va la marca, la sincronización se detiene, deja todo como estaba y GitHub te avisa por correo con el archivo que hay que revisar.
+
+**La app de Mac:** no se actualiza sola. Cuando haya una versión nueva, arma el instalador y publícalo:
+
+```bash
+INSTALL=0 soul/build-mac.sh
+RELEASE=1 soul/publish.sh
+```
+
+Sin `INSTALL=0`, `build-mac.sh` también instala la versión nueva en tu Mac.
+
+## La web y el repositorio público
+
+La web está en español, inglés y portugués. Vive en [`soul/site/`](soul/site) y se publica en el repositorio público [nachodev10/soul-agent](https://github.com/nachodev10/soul-agent), que la sirve en **https://nachodev10.github.io/soul-agent/**. Ese repositorio solo tiene la web, su README en los tres idiomas, la licencia y los instaladores. El código queda privado aquí.
+
+| Archivo                                                                                                                      | Qué es                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [`soul/site/i18n/es.json`](soul/site/i18n/es.json), [`en.json`](soul/site/i18n/en.json), [`pt.json`](soul/site/i18n/pt.json) | Todos los textos, uno por idioma                           |
+| [`soul/site/src/head.tpl`](soul/site/src/head.tpl), [`body.tpl`](soul/site/src/body.tpl)                                     | La plantilla de la página. Los textos van como `{{clave}}` |
+| [`soul/site/src/styles.css`](soul/site/src/styles.css), [`main.js`](soul/site/src/main.js)                                   | El diseño y las animaciones                                |
+| [`soul/site/build.mjs`](soul/site/build.mjs)                                                                                 | Genera una página por idioma en `soul/site/dist/`          |
+| [`soul/site/build.test.mjs`](soul/site/build.test.mjs)                                                                       | Las pruebas de la web                                      |
+
+**Cómo funciona el idioma:** cada idioma tiene su propia página: `/` en español, `/en/` y `/pt/`. La primera vez que alguien entra a la portada, se abre en el idioma de su navegador. Si elige otro con el selector, la web lo recuerda. Los buscadores ven las tres versiones y saben cuál es cuál.
+
+**Para cambiar un texto:** edítalo en los tres archivos de `i18n/`. Si agregas una clave a un idioma y no a los otros, las pruebas fallan y te dicen cuál falta.
+
+**Para agregar un idioma:** copia `es.json` con el código del idioma nuevo (por ejemplo `fr.json`), tradúcelo y agrega el código a `languages` en `build.mjs`.
+
+**Para probar y ver la web en tu computador:**
+
+```bash
+node --test soul/site/build.test.mjs
+node soul/site/build.mjs
+python3 -m http.server 4320 -d soul/site/dist
+```
+
+Abre http://localhost:4320. Las pruebas revisan que los tres idiomas tengan los mismos textos, que ninguno quede sin traducir, que todos los enlaces e imágenes existan, que la redirección por idioma funcione y que la página esté bien armada. También corren en GitHub con cada cambio en `soul/site/`.
+
+**Lovable:** la web también está publicada en Lovable, en **https://soul-agent-os.lovable.app**, proyecto [Soul Agent OS](https://lovable.dev/projects/e20c6783-1dd6-46e7-897f-1347adc1f3fc). Ese servidor no reconoce las direcciones cortas `/en/` y `/pt/`, así que esa versión usa `/en/index.html` y `/pt/index.html` como direcciones oficiales. Para generarla:
+
+```bash
+SOUL_SITE_URL=https://soul-agent-os.lovable.app/ SOUL_CLEAN_URLS=0 node soul/site/build.mjs
+```
+
+Después, sube a Lovable los archivos que cambiaron en `soul/site/dist/` y pídele a su agente que los reemplace tal cual. Si alguien abre `/en/` o `/pt/` y el servidor le entrega la portada, la portada lo envía sola a la página del idioma correcto.
+
+**Para publicar:**
+
+```bash
+soul/publish.sh
+```
+
+`publish.sh` corre las pruebas antes de publicar. Si alguna falla, no publica nada.
+
+## Licencia
+
+Código abierto bajo la licencia Apache 2.0. Ver [LICENSE](LICENSE), [NOTICE](NOTICE) y [MODIFICATIONS.md](MODIFICATIONS.md).
