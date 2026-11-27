@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PageTitle } from '../components/page-title';
 import { Button, Field, Input, Loading, Notice } from '../components/ui';
 import { api, apiBytes, ApiError, errorMessage } from '../lib/api';
@@ -133,7 +133,6 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
   const [photoError, setPhotoError] = useState('');
   const [removing, setRemoving] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const pickerId = useId();
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -143,12 +142,12 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
     };
   }, []);
 
-  const load = useCallback(async (keepDraft: boolean) => {
+  const load = useCallback(async () => {
     try {
       const next = await api<Snapshot>('/api/business-profile');
       if (!mounted.current) return false;
       setData(next);
-      setDraft((current) => (keepDraft && current ? current : toDraft(next.profile)));
+      setDraft(toDraft(next.profile));
       setLoadError('');
       return true;
     } catch (failure) {
@@ -157,8 +156,14 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
     }
   }, []);
 
+  const refreshPhotos = useCallback(async () => {
+    const next = await api<Snapshot>('/api/business-profile');
+    if (mounted.current)
+      setData((current) => (current ? { ...current, photos: next.photos } : current));
+  }, []);
+
   useEffect(() => {
-    void load(false);
+    void load();
   }, [load]);
 
   const changed =
@@ -176,7 +181,7 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
         method: 'PUT',
         body: JSON.stringify({ changes, revision: data.revision }),
       });
-      await load(false);
+      await load();
     } catch (failure) {
       if (!mounted.current) return;
       if (failure instanceof ApiError && failure.status === 409) setStale(true);
@@ -188,7 +193,7 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
 
   async function reload() {
     setError('');
-    if (await load(false)) setStale(false);
+    if (await load()) setStale(false);
   }
 
   async function addPhoto(file: File) {
@@ -199,7 +204,7 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
       form.append('caption', '');
       form.append('file', file);
       await api('/api/business-profile/photos', { method: 'POST', body: form });
-      await load(true);
+      await refreshPhotos();
     } catch (failure) {
       if (mounted.current) setPhotoError(errorMessage(failure));
     } finally {
@@ -212,7 +217,7 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
     setPhotoError('');
     try {
       await api(`/api/business-profile/photos/${id}`, { method: 'DELETE' });
-      await load(true);
+      await refreshPhotos();
     } catch (failure) {
       if (mounted.current) setPhotoError(errorMessage(failure));
     } finally {
@@ -249,7 +254,7 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
       {loadError && (
         <>
           <Notice>{loadError}</Notice>
-          <Button type="button" variant="outline" size="sm" onClick={() => void load(false)}>
+          <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
             Retry
           </Button>
         </>
@@ -308,7 +313,6 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
             {photoError && <Notice>{photoError}</Notice>}
             <input
               ref={picker}
-              id={pickerId}
               type="file"
               accept="image/jpeg,image/png,image/webp"
               hidden
