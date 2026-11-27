@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import test from 'node:test';
 import pg from 'pg';
 import { photoMaxBytes, photoMaxCount } from '../src/shared/business-profile.ts';
 import { noteChars } from '../src/shared/memory.ts';
 import { emptyTree, type Tree } from '../src/server/memory-tree.ts';
 import { createBusinessProfile } from '../src/server/business-profile.ts';
+import { createBusinessAgent } from '../src/server/business-profile-agent.ts';
 
 const png = Buffer.concat([
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -197,3 +198,141 @@ databaseTest(
     assert.ok(restated[0]![0]!.text.length <= noteChars);
   },
 );
+
+type Asked = { action: string; input: Record<string, unknown>; options: Record<string, unknown> };
+
+function fakeAgent(profile: Awaited<ReturnType<Context['open']>>, file: Uint8Array = png) {
+  const checks: string[] = [];
+  const asked: Asked[] = [];
+  const trust = {
+    check: async (_turn: unknown, action: string) => {
+      checks.push(action);
+      return { confirm: false, basis: { kind: 'message', index: 0 } };
+    },
+  };
+  const approvals = {
+    request: async (
+      _turn: unknown,
+      action: string,
+      input: Record<string, unknown>,
+      options: Record<string, unknown>,
+    ) => {
+      asked.push({ action, input, options });
+      return 'asked';
+    },
+  };
+  const agent = createBusinessAgent({
+    profile,
+    trust: () => trust as never,
+    approvals: () => approvals as never,
+    readWorkspaceFile: async () => file,
+  });
+  return { agent, checks, asked };
+}
+
+const turn = { threadId: randomUUID(), turnId: randomUUID() };
+const context = {
+  turn,
+  provenance: { sourceMessageId: null },
+  signal: undefined,
+  admit: undefined,
+};
+const provenance = { threadId: turn.threadId, turnId: turn.turnId, sourceMessageId: null };
+
+databaseTest('agent never overwrites an owner field without asking', async ({ open }) => {
+  const profile = await open('owner-a');
+  const { revision } = await profile.save({ 'contact.website': 'https://mine.example' }, 'owner', {
+    expectedRevision: null,
+  });
+  const { agent, checks, asked } = fakeAgent(profile);
+  await agent.request(
+    'business_profile_update',
+    { revision, changes: { 'location.city': 'Frutillar' } },
+    context,
+  );
+  assert.equal(asked[0]?.options.allowed, true);
+  await agent.request(
+    'business_profile_update',
+    {
+      revision,
+      changes: { 'contact.website': 'https://other.example', 'location.city': 'Frutillar' },
+      urls: { 'contact.website': 'https://other.example/about' },
+    },
+    context,
+  );
+  assert.deepEqual(checks, ['NOD_business_profile_update', 'NOD_business_profile_update']);
+  assert.equal(asked[1]?.action, 'NOD_business_profile_update');
+  assert.equal(asked[1]?.options.allowed, false);
+  assert.equal(asked[1]?.options.basis, undefined);
+  const shown = JSON.stringify(asked[1]?.options.details);
+  assert.match(shown, /https:\/\/mine\.example/);
+  assert.match(shown, /https:\/\/other\.example/);
+  assert.equal(
+    (await profile.read()).profile.contact.website,
+    'https://mine.example',
+    'a request never writes before approval',
+  );
+});
+
+databaseTest('agent legal details need their source page', async ({ open }) => {
+  const { agent } = fakeAgent(await open('owner-a'));
+  const changes = { 'legal.taxId': '76.123.456-7' };
+  assert.throws(
+    () => agent.validate('NOD_business_profile_update', { revision: null, changes }),
+    /Legal details need the page they came from\./,
+  );
+  assert.throws(
+    () =>
+      agent.validate('NOD_business_profile_update', {
+        revision: null,
+        changes,
+        urls: { 'legal.taxId': 'http://example.test/legal' },
+      }),
+    /Legal details need the page they came from\./,
+  );
+  agent.validate('NOD_business_profile_update', {
+    revision: null,
+    changes,
+    urls: { 'legal.taxId': 'https://example.test/legal' },
+  });
+});
+
+databaseTest('an approved update is saved as agent with its source', async ({ open }) => {
+  const profile = await open('owner-a');
+  const { agent } = fakeAgent(profile);
+  const url = 'https://cafe.example/contact';
+  await agent.execute(
+    'NOD_business_profile_update',
+    {
+      revision: null,
+      changes: { 'contact.website': 'https://cafe.example' },
+      urls: { 'contact.website': url },
+    },
+    provenance,
+  );
+  const { profile: saved, sources } = await profile.read();
+  assert.equal(saved.contact.website, 'https://cafe.example');
+  assert.equal(sources['contact.website']?.by, 'agent');
+  assert.equal(sources['contact.website']?.url, url);
+  assert.ok(sources['contact.website']?.at);
+});
+
+databaseTest('a disguised workspace file is not added as a photo', async ({ open }) => {
+  const profile = await open('owner-a');
+  const html = Buffer.from('<html><body>not a photo</body></html>');
+  const { agent, asked } = fakeAgent(profile, html);
+  await assert.rejects(
+    agent.request('business_profile_add_photo', { workspaceFile: 'front.jpg' }, context),
+    status(415),
+  );
+  assert.equal(asked.length, 0);
+  await assert.rejects(
+    agent.execute(
+      'NOD_business_profile_add_photo',
+      { workspaceFile: 'front.jpg', sha256: createHash('sha256').update(html).digest('hex') },
+      provenance,
+    ),
+    status(415),
+  );
+  assert.deepEqual((await profile.read()).photos, []);
+});

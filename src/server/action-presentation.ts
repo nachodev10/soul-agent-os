@@ -34,6 +34,8 @@ export function actionTitle(action: string) {
 const nodActions: Array<[string, string]> = [
   ['NOD_browser', 'Continue in the browser'],
   ['NOD_vault_allow', 'Use a saved sign-in'],
+  ['NOD_business_profile_update', 'Update the business profile'],
+  ['NOD_business_profile_add_photo', 'Add a business photo'],
   ['NOD_limits_update', 'Change spending limits'],
   ['NOD_bug_report_send', 'Send a bug report to the Soul team'],
   ['NOD_model_select', 'Change the model'],
@@ -543,6 +545,12 @@ export function actionTarget(
         ? `${model} for ${work}`
         : model;
     }
+    if (action === 'NOD_business_profile_update')
+      return Object.keys((args.changes ?? {}) as Record<string, unknown>).join(', ');
+    if (action === 'NOD_business_profile_add_photo')
+      return typeof args.caption === 'string' && args.caption.trim()
+        ? quoted(args.caption.trim())
+        : 'photo';
     if (action === 'NOD_limits_update')
       return [
         'monthlyUsd' in args && dollarsOrNone(args.monthlyUsd, 'monthly limit'),

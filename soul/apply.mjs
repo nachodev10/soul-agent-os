@@ -76,6 +76,11 @@ const features = [
   { from: 'features/business-profile/server.test.ts', to: 'tests/business-profile.test.ts' },
   { from: 'features/business-profile/page.tsx', to: 'src/web/pages/business.tsx' },
   { from: 'features/business-profile/page.css', to: 'src/web/pages/business.css' },
+  { from: 'features/business-profile/agent.ts', to: 'src/server/business-profile-agent.ts' },
+  {
+    from: 'features/business-profile/SKILL.md',
+    to: 'src/runtime/skills/business-profile/SKILL.md',
+  },
 ];
 for (const { from, to } of features) copy(from, to);
 
