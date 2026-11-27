@@ -146,11 +146,12 @@ const textTargets = [
   ...walk('desktop/preload'),
   ...walk('desktop/ui'),
   ...walk('desktop/runtime'),
+  ...walk('deployment/self-host'),
   'desktop/scripts/windows-installer.nsi',
   ...walk('public').filter((path) => extname(path) === '.html' || extname(path) === '.js'),
   'index.html',
 ].filter((path) =>
-  ['.ts', '.tsx', '.mjs', '.js', '.md', '.mdx', '.html', '.json', '.nsi', '.py'].includes(
+  ['.ts', '.tsx', '.mjs', '.js', '.md', '.mdx', '.html', '.json', '.nsi', '.py', '.sh'].includes(
     extname(path),
   ),
 );
