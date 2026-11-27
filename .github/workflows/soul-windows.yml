@@ -1,0 +1,192 @@
+name: Soul Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      inspect:
+        description: Inspect the official Windows installer
+        type: boolean
+        default: true
+  pull_request:
+    paths:
+      - .github/workflows/soul-windows.yml
+      - soul/build-windows.mjs
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    if: github.event_name == 'pull_request' || inputs.inspect
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Find the latest stable desktop release
+        run: |
+          $tag = gh release list -R n8n-io/nod --limit 30 --json tagName,isPrerelease,isDraft `
+            -q '[.[] | select(.tagName | startswith("nod-v")) | select(.isDraft | not) | select(.isPrerelease | not)][0].tagName'
+          if ($LASTEXITCODE -ne 0 -or -not $tag) { throw "No stable nod-v release found in n8n-io/nod (gh exit code $LASTEXITCODE)" }
+          Write-Host "Latest desktop release: $tag"
+          "NOD_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Download the installer and the runtime
+        run: |
+          New-Item -ItemType Directory -Force -Path dl | Out-Null
+          gh release download $env:NOD_TAG -R n8n-io/nod --pattern 'nod-Setup-x64.exe' --pattern 'nod-Runtime-win32-x64.tar.gz' --dir dl --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Download from n8n-io/nod $env:NOD_TAG failed (gh exit code $LASTEXITCODE)" }
+          foreach ($name in 'nod-Setup-x64.exe', 'nod-Runtime-win32-x64.tar.gz') {
+            $file = Join-Path dl $name
+            if (-not (Test-Path $file)) { throw "$name is not an asset of n8n-io/nod $env:NOD_TAG" }
+          }
+          Get-ChildItem dl | ForEach-Object { '{0}  {1} bytes  sha256 {2}' -f $_.Name, $_.Length, (Get-FileHash $_.FullName -Algorithm SHA256).Hash }
+
+      - name: Verify the installer signature
+        run: |
+          $sig = Get-AuthenticodeSignature -FilePath dl\nod-Setup-x64.exe
+          $subject = if ($sig.SignerCertificate) { $sig.SignerCertificate.Subject } else { '(no signer certificate)' }
+          Write-Host "Signature status: $($sig.Status)"
+          Write-Host "Signer subject: $subject"
+          if ($sig.Status -ne 'Valid') { throw "Signature status check failed: status is '$($sig.Status)', expected 'Valid' ($($sig.StatusMessage))" }
+          if ($subject -notlike '*n8n GmbH*') { throw "Signer check failed: signer subject is '$subject', expected it to contain 'n8n GmbH'" }
+
+      - name: Extract the installer
+        run: |
+          $root = 'extracted'
+          $method = $null
+          7z x dl\nod-Setup-x64.exe "-o$root" -y
+          $sevenZipExit = $LASTEXITCODE
+          if ($sevenZipExit -eq 0 -and (Test-Path $root)) {
+            $method = '7z x'
+            foreach ($payload in Get-ChildItem $root -Recurse -File -Filter '*.7z') {
+              $dest = Join-Path $root ('_payload-' + [IO.Path]::GetFileNameWithoutExtension($payload.Name))
+              7z x $payload.FullName "-o$dest" -y
+              if ($LASTEXITCODE -ne 0) { throw "7z could not extract the embedded payload $($payload.FullName) (exit code $LASTEXITCODE)" }
+              $method = '7z x (outer installer plus embedded .7z payload)'
+            }
+          }
+          $exe = if (Test-Path $root) { Get-ChildItem $root -Recurse -File -Filter 'nod.exe' | Select-Object -First 1 }
+          if (-not $exe) {
+            Write-Host "7-Zip did not yield nod.exe (exit code $sevenZipExit). Falling back to the silent install."
+            $root = 'C:\nod-extract'
+            $proc = Start-Process -FilePath (Resolve-Path dl\nod-Setup-x64.exe) -ArgumentList '/S', "/D=$root" -Wait -PassThru
+            if ($proc.ExitCode -ne 0) { throw "Silent install failed with exit code $($proc.ExitCode)" }
+            $exe = Get-ChildItem $root -Recurse -File -Filter 'nod.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $exe) { throw "Silent install into $root finished but no nod.exe was found" }
+            $method = 'silent install (/S /D=C:\nod-extract)'
+          }
+          Write-Host "Extraction method that worked: $method"
+          "EXTRACT_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "EXTRACT_METHOD=$method" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Write the inspection report
+        run: |
+          $out = New-Item -ItemType Directory -Force -Path inspect-out
+          $rootFull = (Resolve-Path $env:EXTRACT_ROOT).Path
+          function Rel($path) { $path.Substring($rootFull.Length).TrimStart('\') }
+
+          $files = Get-ChildItem -LiteralPath $rootFull -Recurse -File -Force
+          $files | Sort-Object FullName | ForEach-Object { '{0,12}  {1}' -f $_.Length, (Rel $_.FullName) } | Set-Content (Join-Path $out 'files.txt')
+
+          $s = [System.Collections.Generic.List[string]]::new()
+          $s.Add("Release: $env:NOD_TAG")
+          $s.Add("Extraction method: $env:EXTRACT_METHOD")
+          $s.Add("Extraction root: $env:EXTRACT_ROOT")
+          $s.Add("Total files: $($files.Count)")
+          $s.Add('')
+
+          $s.Add('== Installer ==')
+          $installer = Get-Item dl\nod-Setup-x64.exe
+          $s.Add("nod-Setup-x64.exe: $($installer.Length) bytes, file version $($installer.VersionInfo.FileVersion), product $($installer.VersionInfo.ProductName)")
+          $listing = 7z l -slt dl\nod-Setup-x64.exe
+          $s.Add('7z header:')
+          $listing | Select-Object -First 16 | ForEach-Object { $s.Add("  $_") }
+          $nsi = $files | Where-Object { $_.Name -eq '[NSIS].nsi' } | Select-Object -First 1
+          if ($nsi) {
+            $s.Add('NSIS script lines mentioning a version:')
+            Select-String -LiteralPath $nsi.FullName -Pattern 'NSIS|Nullsoft' | Select-Object -First 5 | ForEach-Object { $s.Add("  $($_.Line.Trim())") }
+          } else {
+            $s.Add('NSIS script: none extracted, NSIS version not detectable from the extraction')
+          }
+          $s.Add('')
+
+          $s.Add('== Key paths (relative to the extraction root) ==')
+          $exe = $files | Where-Object { $_.Name -eq 'nod.exe' }
+          $appDir = Get-ChildItem -LiteralPath $rootFull -Recurse -Directory -Force | Where-Object { $_.Name -eq 'app' -and $_.Parent.Name -eq 'resources' } | Select-Object -First 1
+          $asar = $files | Where-Object { $_.Name -eq 'app.asar' }
+          $engine = Get-ChildItem -LiteralPath $rootFull -Recurse -Directory -Force | Where-Object { $_.Name -eq 'engine' -and $_.Parent.Name -eq 'resources' } | Select-Object -First 1
+          $icons = $files | Where-Object { $_.Extension -in '.ico', '.icns' -or ($_.Extension -eq '.png' -and $_.Name -match 'icon|logo|tray') }
+          $s.Add('nod.exe: ' + $(if ($exe) { ($exe | ForEach-Object { Rel $_.FullName }) -join '; ' } else { 'NOT FOUND' }))
+          $s.Add('resources/app: ' + $(if ($appDir) { Rel $appDir.FullName } else { 'NOT FOUND (directory)' }))
+          $s.Add('app.asar: ' + $(if ($asar) { ($asar | ForEach-Object { Rel $_.FullName }) -join '; ' } else { 'none' }))
+          $s.Add('resources/engine: ' + $(if ($engine) { Rel $engine.FullName } else { 'NOT FOUND (directory)' }))
+          $s.Add('Icon files:')
+          if ($icons) { $icons | Sort-Object FullName | ForEach-Object { $s.Add('  {0,10}  {1}' -f $_.Length, (Rel $_.FullName)) } } else { $s.Add('  none') }
+          $s.Add('')
+
+          $s.Add('== Top-level entries ==')
+          Get-ChildItem -LiteralPath $rootFull -Force | ForEach-Object { $s.Add('  ' + $_.Name + $(if ($_.PSIsContainer) { '\' } else { '' })) }
+          $resources = Get-ChildItem -LiteralPath $rootFull -Recurse -Directory -Force | Where-Object { $_.Name -eq 'resources' } | Select-Object -First 1
+          if ($resources) {
+            $s.Add("Entries of $(Rel $resources.FullName):")
+            Get-ChildItem -LiteralPath $resources.FullName -Force | ForEach-Object { $s.Add('  ' + $_.Name + $(if ($_.PSIsContainer) { '\' } else { '' })) }
+          }
+          $s.Add('')
+
+          $s.Add('== nodBuild (resources/app/package.json) ==')
+          $pkgPath = $null
+          if ($appDir -and (Test-Path (Join-Path $appDir.FullName 'package.json'))) { $pkgPath = Join-Path $appDir.FullName 'package.json' }
+          elseif ($asar) {
+            $tmp = Join-Path $env:RUNNER_TEMP 'asar-package'
+            New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+            Push-Location $tmp
+            npx --yes @electron/asar extract-file ($asar | Select-Object -First 1).FullName package.json
+            Pop-Location
+            if (Test-Path (Join-Path $tmp 'package.json')) { $pkgPath = Join-Path $tmp 'package.json' }
+          }
+          if ($pkgPath) {
+            $pkg = Get-Content $pkgPath -Raw | ConvertFrom-Json
+            $s.Add("package.json name: $($pkg.name), version: $($pkg.version)")
+            $s.Add('nodBuild:')
+            ($pkg.nodBuild | ConvertTo-Json -Depth 10) -split "`n" | ForEach-Object { $s.Add("  $_") }
+          } else {
+            $s.Add('resources/app/package.json NOT FOUND')
+          }
+          $s.Add('')
+
+          $s.Add('== $PLUGINSDIR and uninstaller ==')
+          $plugins = Get-ChildItem -LiteralPath $rootFull -Recurse -Directory -Force | Where-Object { $_.Name -eq '$PLUGINSDIR' }
+          if ($plugins) {
+            foreach ($dir in $plugins) {
+              $s.Add("$(Rel $dir.FullName)\")
+              Get-ChildItem -LiteralPath $dir.FullName -Recurse -File -Force | ForEach-Object { $s.Add('  {0,12}  {1}' -f $_.Length, (Rel $_.FullName)) }
+            }
+          } else {
+            $s.Add('No $PLUGINSDIR directory')
+          }
+          $uninst = $files | Where-Object { $_.Name -match 'uninst' }
+          if ($uninst) { $uninst | ForEach-Object { $s.Add('uninstaller: {0}  {1} bytes' -f (Rel $_.FullName), $_.Length) } } else { $s.Add('No uninstaller file') }
+          $s.Add('')
+
+          $s.Add('== Runtime archive ==')
+          $runtime = Get-Item dl\nod-Runtime-win32-x64.tar.gz
+          $s.Add("nod-Runtime-win32-x64.tar.gz: $($runtime.Length) bytes, sha256 $((Get-FileHash $runtime.FullName -Algorithm SHA256).Hash)")
+          $s.Add('First entries:')
+          tar -tzf $runtime.FullName | Select-Object -First 25 | ForEach-Object { $s.Add("  $_") }
+
+          $s | Set-Content (Join-Path $out 'summary.txt')
+          Get-Content (Join-Path $out 'summary.txt')
+          '```text' | Add-Content $env:GITHUB_STEP_SUMMARY
+          $s | Add-Content $env:GITHUB_STEP_SUMMARY
+          '```' | Add-Content $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload the inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: soul-windows-inspection
+          path: inspect-out
+          if-no-files-found: error
