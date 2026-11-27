@@ -173,6 +173,8 @@ import { runtimeAccount } from './account-profile.ts';
 import { createAccountSession } from './account.ts';
 import { connectedGmail } from '../shared/onboarding.ts';
 import { createPostgresObjectStore } from './object-storage.ts';
+import { createBusinessAgent } from './business-profile-agent.ts';
+import { createBusinessProfile } from './business-profile.ts';
 import { loadPrivacyNoticeFile, registerPrivacyNotice } from './privacy.ts';
 import { createDocumentation } from './documentation.ts';
 import { initializeDatabase, pool } from './db.ts';
@@ -1030,6 +1032,15 @@ async function initializeApplication(
     store: memoryStore,
     analytics: captureAnalytics,
   });
+  const businessProfile = createBusinessProfile({ pool, ownerId, memory });
+  await businessProfile.initialize();
+  const businessAgent = createBusinessAgent({
+    profile: businessProfile,
+    trust: () => trust,
+    approvals: () => approvals,
+    readWorkspaceFile: (turn, path, maxBytes) =>
+      workspace.readArtifact(turn.threadId, path, maxBytes, 'attachment'),
+  });
   const onboardingProfile = createOnboardingProfile({
     memory,
     profileAnalytics: analytics.personProfileAvailable
@@ -1659,8 +1670,12 @@ async function initializeApplication(
                 null,
                 () => provenance.signal?.aborted === true,
               )
-            : action === 'NOD_limits_update'
-              ? withTurnLock(turnLock, (client) => ledger.setLimits(args, 'agent', client))
+            : action === 'NOD_limits_update' || action.startsWith('NOD_business_profile_')
+              ? withTurnLock(turnLock, (client) =>
+                  action === 'NOD_limits_update'
+                    ? ledger.setLimits(args, 'agent', client)
+                    : businessAgent.execute(action, args, provenance),
+                )
               : scheduleWrite
                 ? transaction(
                     async (client) => {
@@ -1989,7 +2004,8 @@ async function initializeApplication(
         isComputerAction(action)
       )
         return;
-      if (action === 'NOD_limits_update') limitsInput.parse(args);
+      if (action.startsWith('NOD_business_profile_')) businessAgent.validate(action, args);
+      else if (action === 'NOD_limits_update') limitsInput.parse(args);
       else if (action.startsWith('NOD_')) {
         if (
           ['NOD_schedule_update', 'NOD_schedule_pause', 'NOD_schedule_cancel'].includes(action) &&
@@ -2835,6 +2851,8 @@ async function initializeApplication(
             details: verdict.confirm ? { reason: verdict.reason } : {},
           });
         }
+        if (action.startsWith('business_profile_'))
+          return businessAgent.request(action, args, { turn, provenance, signal, admit });
         if (action === 'limits_update') {
           const input = limitsInput.parse(args);
           const verdict = await trust.check(turn, 'NOD_limits_update', input, signal);
@@ -3488,6 +3506,7 @@ async function initializeApplication(
   scheduleIdeas.registerRoutes(app);
   onboardingSuggestions.registerRoutes(app);
   onboardingProfile.registerRoutes(app);
+  businessProfile.registerRoutes(app);
   tasks.registerRoutes(app);
   triage.registerRoutes(app);
   let channelSettings: Awaited<ReturnType<typeof createChannelSettings>> | undefined;

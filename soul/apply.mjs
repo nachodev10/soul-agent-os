@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import { join, dirname, extname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { applyBusinessProfileHooks } from './features/business-profile/hooks.mjs';
 
 const soul = dirname(fileURLToPath(import.meta.url));
 const root = dirname(soul);
@@ -64,6 +65,24 @@ copy('assets/apple-touch-icon.png', 'public/apple-touch-icon.png');
 copy('assets/logo.png', 'public/nod-logo.png');
 copy('assets/mark-light.svg', 'public/soul/mark-light.svg');
 copy('assets/mark-dark.svg', 'public/soul/mark-dark.svg');
+
+const features = [
+  { from: 'features/business-profile/shared.ts', to: 'src/shared/business-profile.ts' },
+  {
+    from: 'features/business-profile/shared.test.ts',
+    to: 'tests/business-profile-shared.test.ts',
+  },
+  { from: 'features/business-profile/server.ts', to: 'src/server/business-profile.ts' },
+  { from: 'features/business-profile/server.test.ts', to: 'tests/business-profile.test.ts' },
+  { from: 'features/business-profile/page.tsx', to: 'src/web/pages/business.tsx' },
+  { from: 'features/business-profile/page.css', to: 'src/web/pages/business.css' },
+  { from: 'features/business-profile/agent.ts', to: 'src/server/business-profile-agent.ts' },
+  {
+    from: 'features/business-profile/SKILL.md',
+    to: 'src/runtime/skills/business-profile/SKILL.md',
+  },
+];
+for (const { from, to } of features) copy(from, to);
 
 const entry = read('src/web/main.tsx');
 if (!entry.includes("import './soul-theme.css';")) {
@@ -213,6 +232,7 @@ for (const name of readdirSync(join(root, '.github/workflows'))) {
 }
 copy('README.md', 'README.md');
 copy('MODIFICATIONS.md', 'MODIFICATIONS.md');
+applyBusinessProfileHooks(edit);
 
 if (misses.length) {
   console.error('Soul branding: these hooks no longer match upstream and need a look:');
