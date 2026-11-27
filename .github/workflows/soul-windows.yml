@@ -90,7 +90,7 @@ jobs:
           function Rel($path) { $path.Substring($rootFull.Length).TrimStart('\') }
 
           $files = Get-ChildItem -LiteralPath $rootFull -Recurse -File -Force
-          $files | Sort-Object FullName | ForEach-Object { '{0,12}  {1}' -f $_.Length, (Rel $_.FullName) } | Set-Content (Join-Path $out 'files.txt')
+          $files | Sort-Object FullName | ForEach-Object { ('{0,12}  {1}' -f $_.Length, (Rel $_.FullName)) } | Set-Content (Join-Path $out 'files.txt')
 
           $s = [System.Collections.Generic.List[string]]::new()
           $s.Add("Release: $env:NOD_TAG")
@@ -125,7 +125,7 @@ jobs:
           $s.Add('app.asar: ' + $(if ($asar) { ($asar | ForEach-Object { Rel $_.FullName }) -join '; ' } else { 'none' }))
           $s.Add('resources/engine: ' + $(if ($engine) { Rel $engine.FullName } else { 'NOT FOUND (directory)' }))
           $s.Add('Icon files:')
-          if ($icons) { $icons | Sort-Object FullName | ForEach-Object { $s.Add('  {0,10}  {1}' -f $_.Length, (Rel $_.FullName)) } } else { $s.Add('  none') }
+          if ($icons) { $icons | Sort-Object FullName | ForEach-Object { $s.Add(('  {0,10}  {1}' -f $_.Length, (Rel $_.FullName))) } } else { $s.Add('  none') }
           $s.Add('')
 
           $s.Add('== Top-level entries ==')
@@ -144,7 +144,7 @@ jobs:
             $tmp = Join-Path $env:RUNNER_TEMP 'asar-package'
             New-Item -ItemType Directory -Force -Path $tmp | Out-Null
             Push-Location $tmp
-            npx --yes @electron/asar extract-file ($asar | Select-Object -First 1).FullName package.json
+            npx --yes @electron/asar@4.3.4 extract-file ($asar | Select-Object -First 1).FullName package.json
             Pop-Location
             if (Test-Path (Join-Path $tmp 'package.json')) { $pkgPath = Join-Path $tmp 'package.json' }
           }
@@ -163,13 +163,13 @@ jobs:
           if ($plugins) {
             foreach ($dir in $plugins) {
               $s.Add("$(Rel $dir.FullName)\")
-              Get-ChildItem -LiteralPath $dir.FullName -Recurse -File -Force | ForEach-Object { $s.Add('  {0,12}  {1}' -f $_.Length, (Rel $_.FullName)) }
+              Get-ChildItem -LiteralPath $dir.FullName -Recurse -File -Force | ForEach-Object { $s.Add(('  {0,12}  {1}' -f $_.Length, (Rel $_.FullName))) }
             }
           } else {
             $s.Add('No $PLUGINSDIR directory')
           }
           $uninst = $files | Where-Object { $_.Name -match 'uninst' }
-          if ($uninst) { $uninst | ForEach-Object { $s.Add('uninstaller: {0}  {1} bytes' -f (Rel $_.FullName), $_.Length) } } else { $s.Add('No uninstaller file') }
+          if ($uninst) { $uninst | ForEach-Object { $s.Add(('uninstaller: {0}  {1} bytes' -f (Rel $_.FullName), $_.Length)) } } else { $s.Add('No uninstaller file') }
           $s.Add('')
 
           $s.Add('== Runtime archive ==')
@@ -190,3 +190,4 @@ jobs:
           name: soul-windows-inspection
           path: inspect-out
           if-no-files-found: error
+          retention-days: 7
