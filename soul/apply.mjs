@@ -174,6 +174,36 @@ for (const path of textTargets) {
   if (next !== text) write(path, next);
 }
 
+{
+  const path = 'desktop/scripts/windows-installer.nsi';
+  const text = read(path)
+    .replace(/^Name "Soul"$/m, `Name "${brand.name}"`)
+    .replace('"DisplayName" "Soul"', `"DisplayName" "${brand.name}"`)
+    .replace('"Publisher" "n8n GmbH"', `"Publisher" "${brand.shortName}"`)
+    .replaceAll('Software\\nod"', 'Software\\soul-agent-os"')
+    .replaceAll('Uninstall\\nod"', 'Uninstall\\soul-agent-os"')
+    .replaceAll('$SMPROGRAMS\\Soul\\', `$SMPROGRAMS\\${brand.name}\\`)
+    .replaceAll('"$SMPROGRAMS\\Soul"', `"$SMPROGRAMS\\${brand.name}"`)
+    .replaceAll('\\Soul.lnk"', `\\${brand.name}.lnk"`);
+  write(path, text);
+  for (const expected of [
+    `Name "${brand.name}"`,
+    `"DisplayName" "${brand.name}"`,
+    `"Publisher" "${brand.shortName}"`,
+    'WriteRegStr HKCU "Software\\soul-agent-os" "InstallDir"',
+    'DeleteRegKey HKCU "Software\\soul-agent-os"',
+    'Uninstall\\soul-agent-os"',
+    `CreateShortcut "$SMPROGRAMS\\${brand.name}\\${brand.name}.lnk"`,
+    `Delete "$SMPROGRAMS\\${brand.name}\\${brand.name}.lnk"`,
+    `CreateShortcut "$DESKTOP\\${brand.name}.lnk"`,
+    `Delete "$DESKTOP\\${brand.name}.lnk"`,
+    `RMDir "$SMPROGRAMS\\${brand.name}"`,
+  ])
+    if (!text.includes(expected)) misses.push(`${path}: ${expected}`);
+  for (const left of ['n8n GmbH', '\\nod"', '\\Soul.lnk', '$SMPROGRAMS\\Soul\\'])
+    if (text.includes(left)) misses.push(`${path}: still contains ${left}`);
+}
+
 const desktopSources = [
   ...walk('desktop/main'),
   ...walk('desktop/preload'),

@@ -1,7 +1,7 @@
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
-Name "Soul"
+Name "Soul Agent OS"
 OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\soul-agent-os"
 InstallDirRegKey HKCU "Software\soul-agent-os" "InstallDir"
@@ -136,29 +136,29 @@ Section "nod"
       SetErrorLevel 1
       Abort
   runtime_copied:
-  CreateDirectory "$SMPROGRAMS\Soul"
-  CreateShortcut "$SMPROGRAMS\Soul\Soul.lnk" "$INSTDIR\nod.exe"
-  CreateShortcut "$SMPROGRAMS\Soul\Uninstall.lnk" "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$DESKTOP\Soul.lnk" "$INSTDIR\nod.exe"
-  WriteRegStr HKCU "Software\nod" "InstallDir" "$INSTDIR"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\nod" "DisplayName" "Soul"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\nod" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\nod" "Publisher" "n8n GmbH"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\nod" "UninstallString" '"$INSTDIR\Uninstall.exe"'
-  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\nod" "NoModify" 1
-  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\nod" "NoRepair" 1
+  CreateDirectory "$SMPROGRAMS\Soul Agent OS"
+  CreateShortcut "$SMPROGRAMS\Soul Agent OS\Soul Agent OS.lnk" "$INSTDIR\nod.exe"
+  CreateShortcut "$SMPROGRAMS\Soul Agent OS\Uninstall.lnk" "$INSTDIR\Uninstall.exe"
+  CreateShortcut "$DESKTOP\Soul Agent OS.lnk" "$INSTDIR\nod.exe"
+  WriteRegStr HKCU "Software\soul-agent-os" "InstallDir" "$INSTDIR"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\soul-agent-os" "DisplayName" "Soul Agent OS"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\soul-agent-os" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\soul-agent-os" "Publisher" "Soul"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\soul-agent-os" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\soul-agent-os" "NoModify" 1
+  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\soul-agent-os" "NoRepair" 1
 SectionEnd
 
 Section "Uninstall"
   Call un.CloseNod
   SetShellVarContext current
-  Delete "$DESKTOP\Soul.lnk"
-  Delete "$SMPROGRAMS\Soul\Soul.lnk"
-  Delete "$SMPROGRAMS\Soul\Uninstall.lnk"
-  RMDir "$SMPROGRAMS\Soul"
+  Delete "$DESKTOP\Soul Agent OS.lnk"
+  Delete "$SMPROGRAMS\Soul Agent OS\Soul Agent OS.lnk"
+  Delete "$SMPROGRAMS\Soul Agent OS\Uninstall.lnk"
+  RMDir "$SMPROGRAMS\Soul Agent OS"
   IfFileExists "$INSTDIR\.nod-installation" 0 files_removed
     RMDir /r "$INSTDIR"
   files_removed:
-  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\nod"
-  DeleteRegKey HKCU "Software\nod"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\soul-agent-os"
+  DeleteRegKey HKCU "Software\soul-agent-os"
 SectionEnd

@@ -89,6 +89,7 @@ Todo lo propio de Soul vive en la carpeta [`soul/`](soul). El resto del reposito
 | [`soul/apply.mjs`](soul/apply.mjs)                         | Aplica la marca sobre el código base                                  |
 | [`soul/sync.sh`](soul/sync.sh)                             | Trae la última versión del código base y vuelve a aplicar la marca    |
 | [`soul/build-mac.sh`](soul/build-mac.sh)                   | Arma la app de Mac y su instalador `.dmg`                             |
+| [`soul/build-windows.mjs`](soul/build-windows.mjs)         | Arma el instalador de Windows (corre en GitHub)                       |
 | [`soul/publish.sh`](soul/publish.sh)                       | Publica la web y el instalador en el repositorio público              |
 | [`soul/site/`](soul/site)                                  | La página web de Soul                                                 |
 
@@ -126,6 +127,8 @@ RELEASE=1 soul/publish.sh
 ```
 
 Sin `INSTALL=0`, `build-mac.sh` también instala la versión nueva en tu Mac.
+
+**La app de Windows:** se arma en GitHub con el flujo [Soul Windows](../../actions/workflows/soul-windows.yml), que también corre con cada cambio en ese flujo o en `soul/build-windows.mjs`. Descarga el instalador oficial `nod-Setup-x64.exe`, se detiene si su firma no es válida o no es de n8n GmbH, y lo abre con 7-Zip. Adentro, `resources\app` es la app (una carpeta, sin `app.asar`), `resources\engine` es el motor y el ícono va dentro de `nod.exe`. El flujo reemplaza esos archivos por los de Soul, cambia el ícono y el nombre de `nod.exe`, arma `soul-agent-os-setup-x64.exe` y lo prueba: lo instala, lo abre 20 segundos y lo desinstala. Todavía no publica el instalador.
 
 ## La web y el repositorio público
 
