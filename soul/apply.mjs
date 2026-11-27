@@ -127,6 +127,13 @@ edit('desktop/main/main.mjs', [
   ],
 ]);
 edit('desktop/ui/feedback.tsx', [["'The Nod team at n8n'", "'Our software provider, n8n'"]]);
+edit('desktop/scripts/windows-installer.nsi', [
+  [
+    'InstallDir "$LOCALAPPDATA\\Programs\\nod"',
+    'InstallDir "$LOCALAPPDATA\\Programs\\soul-agent-os"',
+  ],
+  ['InstallDirRegKey HKCU "Software\\nod"', 'InstallDirRegKey HKCU "Software\\soul-agent-os"'],
+]);
 edit('desktop/package.json', [
   ['"productName": "Nod"', `"productName": "${brand.name}"`],
   [/"description": "[^"]*"/, `"description": "${brand.tagline}"`],
@@ -138,10 +145,12 @@ const textTargets = [
   ...walk('desktop/main'),
   ...walk('desktop/preload'),
   ...walk('desktop/ui'),
+  ...walk('desktop/runtime'),
+  'desktop/scripts/windows-installer.nsi',
   ...walk('public').filter((path) => extname(path) === '.html' || extname(path) === '.js'),
   'index.html',
 ].filter((path) =>
-  ['.ts', '.tsx', '.mjs', '.js', '.md', '.mdx', '.html', '.json'].includes(extname(path)),
+  ['.ts', '.tsx', '.mjs', '.js', '.md', '.mdx', '.html', '.json', '.nsi'].includes(extname(path)),
 );
 
 const protectedTokens = [
@@ -196,7 +205,12 @@ for (const path of walk('desktop/test')) {
   if (existsSync(join(root, path)))
     write(
       path,
-      read(path).replace(/\/Nod (\d[\d.]*) is ready\//g, `/${brand.shortName} $1 is ready/`),
+      read(path)
+        .replace(/\/Nod (\d[\d.]*) is ready\//g, `/${brand.shortName} $1 is ready/`)
+        .replace(
+          'The Nod update is not signed by',
+          `The ${brand.shortName} update is not signed by`,
+        ),
     );
 }
 edit('src/web/components/attachment-frame.tsx', [[/#87003c/g, '#1a1b1f']]);
