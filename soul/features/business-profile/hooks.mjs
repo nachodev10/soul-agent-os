@@ -1,6 +1,6 @@
 export function applyBusinessProfileHooks(edit) {
   const toolText =
-    '\\nbusiness_profile_get {} reads the business profile, its revision, sources and photos. business_profile_update {revision, changes:{path:value|null}, urls?:{path:url}} proposes changes to the revision you read; legal fields need the url of the page they came from. business_profile_add_photo {workspaceFile, caption?, sourceUrl?} adds a downloaded image. Never invent details; leave a field empty when no page states it.';
+    '\\nbusiness_profile_get {} reads the business profile, its revision, sources and photos. business_profile_update {revision, changes:{path:value|null}, urls?:{path:url}} proposes changes to the revision you read; each path is section.field, such as identity.name or contact.phone; legal fields need the url of the page they came from. business_profile_add_photo {workspaceFile, caption?, sourceUrl?} adds a downloaded image. Never invent details; leave a field empty when no page states it.';
   const presentationTitles =
     "  ['NOD_business_profile_update', 'Update the business profile'],\n  ['NOD_business_profile_add_photo', 'Add a business photo'],\n";
   const presentationTarget = `    if (action === 'NOD_business_profile_update')
