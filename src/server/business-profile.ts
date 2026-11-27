@@ -17,6 +17,7 @@ import {
   type FieldSource,
 } from '../shared/business-profile.ts';
 import type { MemoryService } from './memory.ts';
+import { archive, locate } from './memory-tree.ts';
 import { transaction } from './transaction.ts';
 
 export type PhotoInfo = {
@@ -65,7 +66,7 @@ const photoColumns = 'id, caption, mime_type, bytes, added_by, source_url, posit
 export function createBusinessProfile(options: {
   pool: Pool;
   ownerId: string;
-  memory: Pick<MemoryService, 'enabled' | 'restate'>;
+  memory: Pick<MemoryService, 'edit' | 'enabled' | 'restate'>;
 }) {
   const { pool, ownerId, memory } = options;
 
@@ -151,10 +152,15 @@ export function createBusinessProfile(options: {
       );
       return valid;
     }, pool);
-    if (await memory.enabled())
-      await memory.restate([
-        { area: 'about', slug: 'business', text: businessProfileNote(profile) },
-      ]);
+    if (await memory.enabled()) {
+      const note = businessProfileNote(profile);
+      if (note) await memory.restate([{ area: 'about', slug: 'business', text: note }]);
+      else
+        await memory.edit((tree) => {
+          const previous = locate(tree, 'about/business');
+          if (previous) archive(tree, previous, 'superseded', new Date().toISOString());
+        });
+    }
     return { revision };
   }
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { noteChars } from './memory.ts';
 
 export const businessSections = ['identity', 'legal', 'location', 'contact', 'operations'] as const;
 export type Section = (typeof businessSections)[number];
@@ -122,12 +123,15 @@ export function sniffImage(bytes: Uint8Array): 'image/jpeg' | 'image/png' | 'ima
   return null;
 }
 
+const noteFieldChars = 400;
+
 type NoteProfile = Partial<Record<Section, Partial<Record<string, string | null | undefined>>>>;
 
 export function businessProfileNote(profile: NoteProfile): string {
   const get = (path: string) => {
     const [section, key] = path.split('.') as [Section, string];
-    return profile[section]?.[key]?.trim() ?? '';
+    const value = (profile[section]?.[key] ?? '').replace(/[\s\p{Cc}]+/gu, ' ').trim();
+    return value.length > noteFieldChars ? `${value.slice(0, noteFieldChars).trimEnd()}…` : value;
   };
   const place = [
     get('location.address'),
@@ -162,5 +166,5 @@ export function businessProfileNote(profile: NoteProfile): string {
   for (const [label, value] of labelled) {
     if (value) sentences.push(`${label}: ${value.replace(/[.\s]+$/, '')}.`);
   }
-  return sentences.join(' ');
+  return sentences.join(' ').slice(0, noteChars).trim();
 }

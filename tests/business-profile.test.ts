@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import pg from 'pg';
 import { photoMaxBytes, photoMaxCount } from '../src/shared/business-profile.ts';
+import { noteChars } from '../src/shared/memory.ts';
+import { emptyTree, type Tree } from '../src/server/memory-tree.ts';
 import { createBusinessProfile } from '../src/server/business-profile.ts';
 
 const png = Buffer.concat([
@@ -14,6 +16,7 @@ type Note = { area: string; slug: string; text: string };
 type Context = {
   open: (ownerId: string) => Promise<ReturnType<typeof createBusinessProfile>>;
   restated: Note[][];
+  tree: Tree;
 };
 type Failure = Error & { statusCode?: number };
 
@@ -31,12 +34,31 @@ const databaseTest = (name: string, run: (context: Context) => Promise<void>) =>
       await admin.end();
     });
     const restated: Note[][] = [];
+    const tree = emptyTree();
+    tree.entries.push({
+      area: 'about',
+      slug: 'business',
+      text: 'Old note',
+      origin: 'stated',
+      updated: '2026-01-01T00:00:00.000Z',
+      edited: '2026-01-01T00:00:00.000Z',
+      sources: [],
+    } as Tree['entries'][number]);
     const memory = {
       enabled: async () => true,
       restate: async (raw: unknown) => {
         const notes = raw as Note[];
+        for (const note of notes)
+          assert.ok(
+            note.text === note.text.trim() && note.text.length > 0 && note.text.length <= noteChars,
+            'restate needs a trimmed note of 1 to noteChars characters',
+          );
         restated.push(notes);
         return {} as never;
+      },
+      edit: async (change: (tree: Tree) => unknown) => {
+        const result = change(tree);
+        return result as never;
       },
     };
     const open = async (ownerId: string) => {
@@ -44,7 +66,7 @@ const databaseTest = (name: string, run: (context: Context) => Promise<void>) =>
       await profile.initialize();
       return profile;
     };
-    await run({ open, restated });
+    await run({ open, restated, tree });
   });
 
 const status = (code: number) => (error: Failure) => error.statusCode === code;
@@ -125,3 +147,53 @@ databaseTest('saving restates the business memory note', async ({ open, restated
   assert.match(note!.text, /Puerto Varas/);
   assert.doesNotMatch(note!.text, /76\.123\.456-7|taxId/);
 });
+
+databaseTest(
+  'a profile with no note-worthy fields archives the old note',
+  async ({ open, restated, tree }) => {
+    const profile = await open('owner-a');
+    const saved = await profile.save({ 'legal.taxId': '76.123.456-7' }, 'owner', {
+      expectedRevision: null,
+    });
+    assert.ok(saved.revision);
+    assert.equal(restated.length, 0);
+    assert.equal(tree.entries.length, 0);
+    assert.equal(tree.archive.length, 1);
+  },
+);
+
+databaseTest(
+  'a profile full of long text still saves and yields a valid note',
+  async ({ open, restated }) => {
+    const profile = await open('owner-a');
+    const long = `${'Long text with   spaces\n'.repeat(100)}`.slice(0, 2000);
+    const saved = await profile.save(
+      {
+        'identity.name': 'N'.repeat(200),
+        'identity.industry': 'I'.repeat(200),
+        'identity.description': long,
+        'operations.hours': long,
+        'operations.policies': long,
+        'operations.tone': long,
+        'operations.services': long,
+        'location.address': 'A'.repeat(200),
+        'location.city': 'C'.repeat(200),
+        'location.region': 'R'.repeat(200),
+        'location.country': 'K'.repeat(200),
+        'contact.phone': 'P'.repeat(200),
+        'contact.email': 'E'.repeat(200),
+        'contact.website': 'W'.repeat(200),
+        'contact.whatsapp': 'H'.repeat(200),
+        'contact.instagram': 'G'.repeat(200),
+        'contact.facebook': 'F'.repeat(200),
+        'legal.legalName': 'L'.repeat(200),
+        'legal.registeredAddress': 'D'.repeat(200),
+      },
+      'owner',
+      { expectedRevision: null },
+    );
+    assert.ok(saved.revision);
+    assert.equal(restated.length, 1);
+    assert.ok(restated[0]![0]!.text.length <= noteChars);
+  },
+);
