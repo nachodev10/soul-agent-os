@@ -9498,7 +9498,7 @@ test('Windows downloads stage the verified installer and fetch the runtime pack 
       fetch: request,
       unsigned: async (files) => (checked.push(...files), files),
     }),
-    { message: 'The Nod update is not signed by n8n GmbH.' },
+    { message: 'The Soul update is not signed by n8n GmbH.' },
   );
   assert.deepEqual(checked, [join(directory, '0.2.0', 'nod-Setup-x64.exe')]);
   await assert.rejects(stat(join(directory, candidate.version, candidate.installer.file)), {

@@ -1,0 +1,140 @@
+name: Soul server bundle
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publishing is disabled until the repository is private; this input has no effect
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - .github/workflows/soul-server-bundle.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: soul-server-bundle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    name: Build and validate the Linux amd64 server bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      NOD_IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - name: Free disk space on the runner
+        run: |
+          set -eu
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup /usr/share/swift
+          docker system prune --all --force --volumes
+          df -h /
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.21.0'
+          cache: pnpm
+      - name: Install packaging dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check release integrity and refusal paths
+        run: node --test --test-name-pattern='server (release|bundle)' desktop/test/runtime-assets.test.mjs
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Exercise a checkout with private file permissions
+        run: chmod 600 package.json
+      - name: Build the server image
+        run: >-
+          docker buildx build --load --platform linux/amd64
+          --file deployment/self-host/Dockerfile
+          --tag nod-server:${{ github.sha }}
+          --label org.opencontainers.image.revision=${{ github.sha }} .
+      - name: Build the browser image
+        run: |
+          docker builder prune --all --force
+          docker buildx build --load --platform linux/amd64 \
+          --file Dockerfile.browser \
+          --tag nod-browser:${{ github.sha }} \
+          --label org.opencontainers.image.revision=${{ github.sha }} .
+      - name: Build the workspace image
+        run: |
+          docker builder prune --all --force
+          docker buildx build --load --platform linux/amd64 \
+          --file Dockerfile.workspace \
+          --tag nod-workspace:${{ github.sha }} \
+          --label org.opencontainers.image.revision=${{ github.sha }} .
+      - name: Validate the native stack
+        run: node deployment/self-host/check.mjs
+      - name: Package the tested images
+        run: node deployment/self-host/bundle.mjs .local/server-bundles
+      - name: Validate the standalone installer
+        run: node deployment/self-host/check.mjs .local/server-bundles/nod-server-linux-amd64
+      - name: Package the Soul server bundle
+        run: |
+          set -eu
+          mkdir -p .local/soul-release
+          tar --create --gzip \
+            --file .local/soul-release/soul-server-linux-amd64.tar.gz \
+            --directory .local/server-bundles \
+            --transform 's,^nod-server-linux-amd64,soul-server-linux-amd64,' \
+            nod-server-linux-amd64
+          cd .local/soul-release
+          sha256sum soul-server-linux-amd64.tar.gz > soul-server-linux-amd64.tar.gz.sha256
+          sha256sum --check soul-server-linux-amd64.tar.gz.sha256
+      - name: Install from the Soul bundle twice and require an unchanged .env
+        run: |
+          set -eu
+          scratch=$(mktemp -d)
+          tar --extract --gzip --file .local/soul-release/soul-server-linux-amd64.tar.gz --directory "$scratch"
+          cd "$scratch/soul-server-linux-amd64"
+          cleanup() { docker compose --file compose.yaml --env-file .env down --volumes --remove-orphans || true; }
+          trap cleanup EXIT
+          sh install.sh
+          first=$(sha256sum .env | awk '{print $1}')
+          sh install.sh
+          second=$(sha256sum .env | awk '{print $1}')
+          if [ "$first" != "$second" ]; then
+            echo "install.sh changed .env on the second run (sha256 $first before, $second after)." >&2
+            exit 1
+          fi
+      - name: Upload the bundle for publishing (disabled until the repository is private)
+        if: ${{ false && inputs.publish && github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: soul-server-linux-amd64
+          path: .local/soul-release/*
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    name: Publish the server bundle (disabled until the repository is private)
+    if: ${{ false && inputs.publish && github.event.repository.private }}
+    needs: bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: soul-server-linux-amd64
+          path: .local/soul-release
+      - name: Upload the bundle to a release of this repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          version=$(node -p "require('./desktop/package.json').version")
+          gh release upload "v$version" \
+            .local/soul-release/soul-server-linux-amd64.tar.gz \
+            .local/soul-release/soul-server-linux-amd64.tar.gz.sha256 \
+            --clobber --repo "$GITHUB_REPOSITORY"

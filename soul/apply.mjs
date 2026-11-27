@@ -127,6 +127,13 @@ edit('desktop/main/main.mjs', [
   ],
 ]);
 edit('desktop/ui/feedback.tsx', [["'The Nod team at n8n'", "'Our software provider, n8n'"]]);
+edit('desktop/scripts/windows-installer.nsi', [
+  [
+    'InstallDir "$LOCALAPPDATA\\Programs\\nod"',
+    'InstallDir "$LOCALAPPDATA\\Programs\\soul-agent-os"',
+  ],
+  ['InstallDirRegKey HKCU "Software\\nod"', 'InstallDirRegKey HKCU "Software\\soul-agent-os"'],
+]);
 edit('desktop/package.json', [
   ['"productName": "Nod"', `"productName": "${brand.name}"`],
   [/"description": "[^"]*"/, `"description": "${brand.tagline}"`],
@@ -138,10 +145,15 @@ const textTargets = [
   ...walk('desktop/main'),
   ...walk('desktop/preload'),
   ...walk('desktop/ui'),
+  ...walk('desktop/runtime'),
+  ...walk('deployment/self-host'),
+  'desktop/scripts/windows-installer.nsi',
   ...walk('public').filter((path) => extname(path) === '.html' || extname(path) === '.js'),
   'index.html',
 ].filter((path) =>
-  ['.ts', '.tsx', '.mjs', '.js', '.md', '.mdx', '.html', '.json'].includes(extname(path)),
+  ['.ts', '.tsx', '.mjs', '.js', '.md', '.mdx', '.html', '.json', '.nsi', '.py', '.sh'].includes(
+    extname(path),
+  ),
 );
 
 const protectedTokens = [
@@ -160,6 +172,36 @@ for (const path of textTargets) {
   next = next.replace(/\bNod\b/g, brand.shortName);
   next = next.replace(/\u0000(\d+)\u0000/g, (_, index) => kept[Number(index)]);
   if (next !== text) write(path, next);
+}
+
+{
+  const path = 'desktop/scripts/windows-installer.nsi';
+  const text = read(path)
+    .replace(/^Name "Soul"$/m, `Name "${brand.name}"`)
+    .replace('"DisplayName" "Soul"', `"DisplayName" "${brand.name}"`)
+    .replace('"Publisher" "n8n GmbH"', `"Publisher" "${brand.shortName}"`)
+    .replaceAll('Software\\nod"', 'Software\\soul-agent-os"')
+    .replaceAll('Uninstall\\nod"', 'Uninstall\\soul-agent-os"')
+    .replaceAll('$SMPROGRAMS\\Soul\\', `$SMPROGRAMS\\${brand.name}\\`)
+    .replaceAll('"$SMPROGRAMS\\Soul"', `"$SMPROGRAMS\\${brand.name}"`)
+    .replaceAll('\\Soul.lnk"', `\\${brand.name}.lnk"`);
+  write(path, text);
+  for (const expected of [
+    `Name "${brand.name}"`,
+    `"DisplayName" "${brand.name}"`,
+    `"Publisher" "${brand.shortName}"`,
+    'WriteRegStr HKCU "Software\\soul-agent-os" "InstallDir"',
+    'DeleteRegKey HKCU "Software\\soul-agent-os"',
+    'Uninstall\\soul-agent-os"',
+    `CreateShortcut "$SMPROGRAMS\\${brand.name}\\${brand.name}.lnk"`,
+    `Delete "$SMPROGRAMS\\${brand.name}\\${brand.name}.lnk"`,
+    `CreateShortcut "$DESKTOP\\${brand.name}.lnk"`,
+    `Delete "$DESKTOP\\${brand.name}.lnk"`,
+    `RMDir "$SMPROGRAMS\\${brand.name}"`,
+  ])
+    if (!text.includes(expected)) misses.push(`${path}: ${expected}`);
+  for (const left of ['n8n GmbH', '\\nod"', '\\Soul.lnk', '$SMPROGRAMS\\Soul\\'])
+    if (text.includes(left)) misses.push(`${path}: still contains ${left}`);
 }
 
 const desktopSources = [
@@ -196,7 +238,12 @@ for (const path of walk('desktop/test')) {
   if (existsSync(join(root, path)))
     write(
       path,
-      read(path).replace(/\/Nod (\d[\d.]*) is ready\//g, `/${brand.shortName} $1 is ready/`),
+      read(path)
+        .replace(/\/Nod (\d[\d.]*) is ready\//g, `/${brand.shortName} $1 is ready/`)
+        .replace(
+          'The Nod update is not signed by',
+          `The ${brand.shortName} update is not signed by`,
+        ),
     );
 }
 edit('src/web/components/attachment-frame.tsx', [[/#87003c/g, '#1a1b1f']]);

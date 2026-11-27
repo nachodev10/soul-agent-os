@@ -65,7 +65,7 @@ for path in src dist/web docs/src/content/docs; do
 done
 rm -rf "$res/engine/src/web"
 for file in desktop/main/engine.mjs desktop/main/feedback.mjs desktop/main/system-certificates.mjs \
-  desktop/main/onepassword.mjs desktop/runtime/index.mjs desktop/runtime/assets.mjs desktop/runtime/guest-config.mjs; do
+  desktop/main/onepassword.mjs desktop/runtime/index.mjs desktop/runtime/assets.mjs desktop/runtime/guest-config.mjs desktop/runtime/database.mjs; do
   [ -f "$res/engine/$file" ] && cp "$src/$file" "$res/engine/$file"
 done
 for path in main preload; do rm -rf "$res/app/$path" && cp -R "$src/desktop/$path" "$res/app/$path"; done

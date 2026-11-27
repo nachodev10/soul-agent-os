@@ -4374,7 +4374,7 @@ test('a failed runtime command names its cause from the end of its output, inclu
     (error) => {
       assert.match(
         error.message,
-        /^Nod runtime command failed \(3\): …x+ Error response from daemon: Pool overlaps$/,
+        /^Soul runtime command failed \(3\): …x+ Error response from daemon: Pool overlaps$/,
       );
       assert.equal(
         error.details,
@@ -4390,7 +4390,7 @@ test('a failed runtime command names its cause from the end of its output, inclu
     ]),
     {
       message:
-        'Nod runtime command failed (1): Error code: Wsl/Service/CreateInstance/CreateVm/HCS_E_HYPERV_NOT_INSTALLED',
+        'Soul runtime command failed (1): Error code: Wsl/Service/CreateInstance/CreateVm/HCS_E_HYPERV_NOT_INSTALLED',
     },
   );
 });
@@ -4426,7 +4426,7 @@ test('runtime command results keep stderr diagnostics out of parsed stdout', asy
       'console.log(JSON.stringify({ ok: true })); console.error("Synthetic docker failure"); process.exit(1)',
     ]),
     (error) =>
-      error.message.includes('Nod runtime command failed (1)') &&
+      error.message.includes('Soul runtime command failed (1)') &&
       error.details.includes('Synthetic docker failure') &&
       error.details.includes('{"ok":true}'),
   );
@@ -4454,7 +4454,7 @@ test('runtime command results are bounded by an explicit limit instead of trunca
         ],
         { encoding },
       ),
-      { message: 'Nod runtime command produced too much output.' },
+      { message: 'Soul runtime command produced too much output.' },
     );
   }
 });
@@ -4466,12 +4466,12 @@ test('stopping a runtime command reports cancellation and timeouts', async () =>
     execute(process.execPath, ['-e', 'setTimeout(() => {}, 60_000)'], {
       signal: AbortSignal.timeout(200),
     }),
-    { message: 'Nod setup was cancelled.' },
+    { message: 'Soul setup was cancelled.' },
   );
   await assert.rejects(
     execute(process.execPath, ['-e', 'setTimeout(() => {}, 60_000)'], { timeout: 200 }),
     (error) => {
-      assert.equal(error.message, 'Nod runtime setup took too long. Please retry.');
+      assert.equal(error.message, 'Soul runtime setup took too long. Please retry.');
       assert.equal(startupErrorFacts(error).class, 'TimeoutError');
       return true;
     },
