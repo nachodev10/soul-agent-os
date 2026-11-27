@@ -65,6 +65,15 @@ copy('assets/logo.png', 'public/nod-logo.png');
 copy('assets/mark-light.svg', 'public/soul/mark-light.svg');
 copy('assets/mark-dark.svg', 'public/soul/mark-dark.svg');
 
+const features = [
+  { from: 'features/business-profile/shared.ts', to: 'src/shared/business-profile.ts' },
+  {
+    from: 'features/business-profile/shared.test.ts',
+    to: 'tests/business-profile-shared.test.ts',
+  },
+];
+for (const { from, to } of features) copy(from, to);
+
 const entry = read('src/web/main.tsx');
 if (!entry.includes("import './soul-theme.css';")) {
   const imports = [...entry.matchAll(/^import '\.\/[^']+\.css';\n/gm)];
