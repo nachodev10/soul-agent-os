@@ -26,7 +26,16 @@ jobs:
     env:
       NOD_IMAGE_TAG: ${{ github.sha }}
     steps:
+      - name: Free disk space on the runner
+        run: |
+          set -eu
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup /usr/share/swift
+          docker system prune --all --force --volumes
+          df -h /
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -47,16 +56,18 @@ jobs:
           --tag nod-server:${{ github.sha }}
           --label org.opencontainers.image.revision=${{ github.sha }} .
       - name: Build the browser image
-        run: >-
-          docker buildx build --load --platform linux/amd64
-          --file Dockerfile.browser
-          --tag nod-browser:${{ github.sha }}
+        run: |
+          docker builder prune --all --force
+          docker buildx build --load --platform linux/amd64 \
+          --file Dockerfile.browser \
+          --tag nod-browser:${{ github.sha }} \
           --label org.opencontainers.image.revision=${{ github.sha }} .
       - name: Build the workspace image
-        run: >-
-          docker buildx build --load --platform linux/amd64
-          --file Dockerfile.workspace
-          --tag nod-workspace:${{ github.sha }}
+        run: |
+          docker builder prune --all --force
+          docker buildx build --load --platform linux/amd64 \
+          --file Dockerfile.workspace \
+          --tag nod-workspace:${{ github.sha }} \
           --label org.opencontainers.image.revision=${{ github.sha }} .
       - name: Validate the native stack
         run: node deployment/self-host/check.mjs
@@ -93,7 +104,7 @@ jobs:
             exit 1
           fi
       - name: Upload the bundle for publishing (disabled until the repository is private)
-        if: ${{ false }}
+        if: ${{ false && inputs.publish && github.event.repository.private }}
         uses: actions/upload-artifact@v4
         with:
           name: soul-server-linux-amd64
@@ -103,7 +114,7 @@ jobs:
 
   publish:
     name: Publish the server bundle (disabled until the repository is private)
-    if: ${{ false }}
+    if: ${{ false && inputs.publish && github.event.repository.private }}
     needs: bundle
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -111,6 +122,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: soul-server-linux-amd64
