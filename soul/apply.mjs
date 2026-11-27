@@ -74,6 +74,8 @@ const features = [
   },
   { from: 'features/business-profile/server.ts', to: 'src/server/business-profile.ts' },
   { from: 'features/business-profile/server.test.ts', to: 'tests/business-profile.test.ts' },
+  { from: 'features/business-profile/page.tsx', to: 'src/web/pages/business.tsx' },
+  { from: 'features/business-profile/page.css', to: 'src/web/pages/business.css' },
 ];
 for (const { from, to } of features) copy(from, to);
 

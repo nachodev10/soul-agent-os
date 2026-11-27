@@ -44,8 +44,8 @@ export const legalPaths: FieldPath[] = businessFieldPaths.filter((path) =>
   path.startsWith('legal.'),
 );
 
-const shortMax = 200;
-const longMax = 2000;
+export const shortMax = 200;
+export const longMax = 2000;
 
 const fieldSchema = (isLong: boolean) =>
   z

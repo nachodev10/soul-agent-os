@@ -4,6 +4,7 @@ import { Chat } from './pages/chat';
 import { Usage } from './pages/usage';
 import { Vault } from './pages/vault';
 import { Apps } from './pages/apps';
+import { Business } from './pages/business';
 import { Channels } from './pages/channels';
 import { Payment } from './pages/payment';
 import { Scheduled } from './pages/tasks';
@@ -278,6 +279,7 @@ function Workspace({
                 <Vault hidden={path !== '/vault'} />
               </>
             )}
+            {path === '/business' && <Business onAsk={askInChat} />}
             {path === '/apps' && (
               <Apps key={session.user!.id} configuration={state?.configuration} onAsk={askInChat} />
             )}
