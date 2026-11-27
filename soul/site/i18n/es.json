@@ -91,6 +91,10 @@
       {
         "title": "Una sola conversación",
         "text": "La app, el navegador, WhatsApp y Telegram muestran la misma conversación. Empiezas en el computador y sigues desde el teléfono."
+      },
+      {
+        "title": "Conoce tu negocio",
+        "text": "Tú o Soul completan el perfil de tu negocio, con razón social, ubicación, horarios y fotos, y Soul te pregunta antes de cambiar nada."
       }
     ]
   },

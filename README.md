@@ -98,6 +98,16 @@ Todo lo propio de Soul vive en la carpeta [`soul/`](soul). El resto del reposito
 node soul/apply.mjs
 ```
 
+## Perfil del negocio
+
+Soul guarda los datos de tu negocio en una página propia, la segunda del menú izquierdo: nombre y descripción, datos legales, ubicación, contacto, horarios y políticas, y hasta 30 fotos (JPEG, PNG o WebP, de hasta 10 MB cada una). Tú los editas y guardas. Si alguien más cambió el perfil mientras editabas, Soul te avisa y te deja recargar.
+
+Con «Ask Soul to fill it in», el agente revisa tu web, tu ficha pública en el mapa y tus redes, y propone cambios. Cada cambio del agente, en campos o fotos, te pide aprobación con el valor actual y el nuevo, y marca los campos que escribiste tú. Los datos legales que propone deben citar la página de donde salen. Nada de una página web llega a la memoria del agente sin tu aprobación. Al guardar, Soul deja una nota corta en su memoria (`about/business`), sin el número de identificación fiscal ni el representante legal.
+
+El código vive en [`soul/features/business-profile/`](soul/features/business-profile): `shared.ts`, `server.ts`, `agent.ts`, `page.tsx`, `page.css`, `SKILL.md`, `hooks.mjs` y sus pruebas. `soul/apply.mjs` copia esos archivos a `src/` y `tests/`, y `hooks.mjs` inserta una línea en cada archivo del código base que debe conocerlos: `src/server/composition.ts`, `src/runtime/tools.ts`, `src/server/action-presentation.ts`, `src/web/lib/navigation.ts`, `src/web/app.tsx` y `src/web/main.tsx`. Cada línea se ubica con un ancla, un texto del archivo original.
+
+Si una actualización mueve un ancla, `node soul/apply.mjs` termina con error y nombra el archivo, `soul/sync.sh` deja todo como estaba y GitHub te avisa por correo. Abre ese archivo, busca dónde quedó el texto y corrige el ancla en `soul/features/business-profile/hooks.mjs`. Luego corre `node soul/apply.mjs`.
+
 ## Mantenerlo al día
 
 **El código y la web:** el flujo [Soul sync](../../actions/workflows/soul-sync.yml) corre todos los días a las 06:00 UTC. Trae la última versión del código base, aplica la marca y publica el resultado en `main`. Para correrlo a mano:

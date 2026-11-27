@@ -220,6 +220,24 @@
             <h3>{{how.cards.5.title}}</h3>
             <p>{{how.cards.5.text}}</p>
           </article>
+          <article class="card glass rise spot">
+            <span class="ic"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 21V8l8-5 8 5v13" />
+                <path d="M2 21h20" />
+                <path d="M9 21v-6h6v6" /></svg
+            ></span>
+            <h3>{{how.cards.6.title}}</h3>
+            <p>{{how.cards.6.text}}</p>
+          </article>
         </div>
       </div>
     </section>
