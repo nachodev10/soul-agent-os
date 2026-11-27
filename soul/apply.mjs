@@ -150,7 +150,9 @@ const textTargets = [
   ...walk('public').filter((path) => extname(path) === '.html' || extname(path) === '.js'),
   'index.html',
 ].filter((path) =>
-  ['.ts', '.tsx', '.mjs', '.js', '.md', '.mdx', '.html', '.json', '.nsi'].includes(extname(path)),
+  ['.ts', '.tsx', '.mjs', '.js', '.md', '.mdx', '.html', '.json', '.nsi', '.py'].includes(
+    extname(path),
+  ),
 );
 
 const protectedTokens = [
