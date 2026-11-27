@@ -1,7 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PageTitle } from '../components/page-title';
-import { Button, Field, Input, Loading, Notice } from '../components/ui';
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  Field,
+  Input,
+  Loading,
+  Notice,
+} from '../components/ui';
 import { api, apiBytes, ApiError, errorMessage } from '../lib/api';
+import { guardNavigation } from '../lib/navigation';
 import {
   businessFields,
   businessFieldPaths,
@@ -132,8 +143,10 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
   const [uploading, setUploading] = useState(false);
   const [photoError, setPhotoError] = useState('');
   const [removing, setRemoving] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState<(() => void) | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const mounted = useRef(true);
+  const allowExit = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
@@ -171,8 +184,55 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
       ? businessFieldPaths.filter((path) => draft[path].trim() !== valueAt(data.profile, path))
       : [];
 
+  const unsaved = changed.length > 0;
+
+  const leave = useCallback((action: () => void) => {
+    allowExit.current = true;
+    action();
+    queueMicrotask(() => {
+      allowExit.current = false;
+    });
+  }, []);
+
+  const requestExit = (action: () => void) => {
+    if (unsaved) setLeaving(() => action);
+    else leave(action);
+  };
+
+  useEffect(() => {
+    if (!unsaved) return;
+    const stop = guardNavigation((_path, proceed) => {
+      if (allowExit.current) return true;
+      setLeaving(() => proceed);
+      return false;
+    });
+    const unload = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', unload);
+    return () => {
+      stop();
+      window.removeEventListener('beforeunload', unload);
+    };
+  }, [unsaved]);
+
+  function discardAndLeave() {
+    if (!data || !leaving) return;
+    const action = leaving;
+    setLeaving(null);
+    setDraft(toDraft(data.profile));
+    leave(action);
+  }
+
+  async function saveAndLeave() {
+    if (!leaving) return;
+    const action = leaving;
+    if (!(await save())) return;
+    if (!mounted.current) return;
+    setLeaving(null);
+    leave(action);
+  }
+
   async function save() {
-    if (!data || !draft || !changed.length) return;
+    if (!data || !draft || !changed.length) return false;
     setSaving(true);
     setError('');
     try {
@@ -181,11 +241,14 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
         method: 'PUT',
         body: JSON.stringify({ changes, revision: data.revision }),
       });
-      await load();
+      return await load();
     } catch (failure) {
-      if (!mounted.current) return;
-      if (failure instanceof ApiError && failure.status === 409) setStale(true);
-      else setError(errorMessage(failure));
+      if (!mounted.current) return false;
+      if (failure instanceof ApiError && failure.status === 409) {
+        setStale(true);
+        setLeaving(null);
+      } else setError(errorMessage(failure));
+      return false;
     } finally {
       if (mounted.current) setSaving(false);
     }
@@ -230,7 +293,7 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
       <header className="page-heading secondary-heading">
         <PageTitle path="/business" />
         <div className="secondary-heading-actions">
-          <Button type="button" variant="outline" onClick={() => onAsk(askText)}>
+          <Button type="button" variant="outline" onClick={() => requestExit(() => onAsk(askText))}>
             Ask Soul to fill it in
           </Button>
           <Button
@@ -335,6 +398,31 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
           </section>
         </div>
       )}
+      <Dialog
+        open={leaving !== null}
+        onOpenChange={(next) => {
+          if (!next && !saving) setLeaving(null);
+        }}
+      >
+        <DialogContent>
+          <DialogTitle>Save your changes?</DialogTitle>
+          <DialogDescription>
+            Your edits to the business profile haven’t been saved yet.
+          </DialogDescription>
+          {error && <Notice>{error}</Notice>}
+          <div className="dialog-actions">
+            <Button variant="ghost" disabled={saving} onClick={() => setLeaving(null)}>
+              Keep editing
+            </Button>
+            <Button variant="secondary" disabled={saving} onClick={discardAndLeave}>
+              Discard
+            </Button>
+            <Button disabled={saving} onClick={() => void saveAndLeave()}>
+              {saving ? 'Saving…' : 'Save and continue'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
