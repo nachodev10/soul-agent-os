@@ -17,7 +17,7 @@ import {
   type FieldSource,
 } from '../shared/business-profile.ts';
 import type { MemoryService } from './memory.ts';
-import { archive, locate } from './memory-tree.ts';
+import { archive, locate, unsafe } from './memory-tree.ts';
 import { transaction } from './transaction.ts';
 
 export type PhotoInfo = {
@@ -32,10 +32,14 @@ export type PhotoInfo = {
 };
 
 type Changes = z.infer<typeof businessChangesSchema>;
-type Failure = Error & { statusCode: number };
+type Failure = Error & { statusCode: number; notRun: true };
+export type MemoryNoteOutcome = 'saved' | 'skipped' | 'failed';
 
 const fail = (statusCode: number, message: string): Failure =>
-  Object.assign(new Error(message), { statusCode });
+  Object.assign(new Error(message), { statusCode, notRun: true as const });
+
+export const safeBusinessNote = (profile: BusinessProfile) =>
+  businessProfileNote(profile, (value) => !unsafe(value));
 
 const captionSchema = z.string().trim().max(200);
 
@@ -118,7 +122,7 @@ export function createBusinessProfile(options: {
   ) {
     const parsed = businessChangesSchema.parse(changes);
     const revision = randomUUID();
-    const profile = await transaction(async (client) => {
+    await transaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`business:${ownerId}`]);
       const { rows } = await client.query(
         'SELECT profile, sources, revision FROM business_profiles WHERE owner_id = $1',
@@ -150,18 +154,30 @@ export function createBusinessProfile(options: {
            SET profile = $2, sources = $3, revision = $4, updated_at = now()`,
         [ownerId, JSON.stringify(valid), JSON.stringify(sources), revision],
       );
-      return valid;
     }, pool);
-    if (await memory.enabled()) {
-      const note = businessProfileNote(profile);
+    return { revision, memoryNote: await restateNote() };
+  }
+
+  async function restateNote(): Promise<MemoryNoteOutcome> {
+    try {
+      if (!(await memory.enabled())) return 'skipped';
+      const { rows } = await pool.query(
+        'SELECT profile FROM business_profiles WHERE owner_id = $1',
+        [ownerId],
+      );
+      const note = safeBusinessNote(
+        (rows[0]?.profile as BusinessProfile | undefined) ?? emptyProfile(),
+      );
       if (note) await memory.restate([{ area: 'about', slug: 'business', text: note }]);
       else
         await memory.edit((tree) => {
           const previous = locate(tree, 'about/business');
           if (previous) archive(tree, previous, 'superseded', new Date().toISOString());
         });
+      return 'saved';
+    } catch {
+      return 'failed';
     }
-    return { revision };
   }
 
   async function addPhoto(

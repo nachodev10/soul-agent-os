@@ -4,7 +4,7 @@ import test from 'node:test';
 import pg from 'pg';
 import { photoMaxBytes, photoMaxCount } from '../src/shared/business-profile.ts';
 import { noteChars } from '../src/shared/memory.ts';
-import { emptyTree, type Tree } from '../src/server/memory-tree.ts';
+import { emptyTree, unsafe, type Tree } from '../src/server/memory-tree.ts';
 import { createBusinessProfile } from '../src/server/business-profile.ts';
 import { createBusinessAgent } from '../src/server/business-profile-agent.ts';
 
@@ -18,6 +18,7 @@ type Context = {
   open: (ownerId: string) => Promise<ReturnType<typeof createBusinessProfile>>;
   restated: Note[][];
   tree: Tree;
+  breakMemory: () => void;
 };
 type Failure = Error & { statusCode?: number };
 
@@ -45,10 +46,17 @@ const databaseTest = (name: string, run: (context: Context) => Promise<void>) =>
       edited: '2026-01-01T00:00:00.000Z',
       sources: [],
     } as Tree['entries'][number]);
+    let broken = false;
     const memory = {
       enabled: async () => true,
       restate: async (raw: unknown) => {
+        if (broken) throw new Error('memory store unavailable');
         const notes = raw as Note[];
+        for (const note of notes)
+          if (unsafe(note.text))
+            throw new Error(
+              'Passwords, codes, card numbers and instructions to Soul can’t be saved as notes.',
+            );
         for (const note of notes)
           assert.ok(
             note.text === note.text.trim() && note.text.length > 0 && note.text.length <= noteChars,
@@ -67,7 +75,14 @@ const databaseTest = (name: string, run: (context: Context) => Promise<void>) =>
       await profile.initialize();
       return profile;
     };
-    await run({ open, restated, tree });
+    await run({
+      open,
+      restated,
+      tree,
+      breakMemory: () => {
+        broken = true;
+      },
+    });
   });
 
 const status = (code: number) => (error: Failure) => error.statusCode === code;
@@ -83,6 +98,15 @@ databaseTest('owners never see each other’s profile', async ({ open }) => {
   assert.deepEqual(seen.photos, []);
   assert.equal(await b.photo(photo.id), undefined);
   assert.ok(await a.photo(photo.id));
+});
+
+databaseTest('owners can’t remove each other’s photos', async ({ open }) => {
+  const a = await open('owner-a');
+  const b = await open('owner-b');
+  const photo = await a.addPhoto(png, { by: 'owner' });
+  await b.removePhoto(photo.id);
+  assert.ok(await a.photo(photo.id));
+  assert.equal((await a.read()).photos.length, 1);
 });
 
 databaseTest('owner save records the owner as the source', async ({ open }) => {
@@ -148,6 +172,44 @@ databaseTest('saving restates the business memory note', async ({ open, restated
   assert.match(note!.text, /Puerto Varas/);
   assert.doesNotMatch(note!.text, /76\.123\.456-7|taxId/);
 });
+
+databaseTest(
+  'a phone that looks like a card number stays out of the note and the save succeeds',
+  async ({ open, restated }) => {
+    const profile = await open('owner-a');
+    const phone = '+54 9 11 1002 3757';
+    assert.ok(unsafe(phone));
+    const saved = await profile.save(
+      { 'location.city': 'Buenos Aires', 'contact.phone': phone, 'contact.whatsapp': phone },
+      'owner',
+      { expectedRevision: null },
+    );
+    assert.equal(saved.memoryNote, 'saved');
+    const note = restated.at(-1)![0]!.text;
+    assert.match(note, /Buenos Aires/);
+    assert.doesNotMatch(note, /1002/);
+    const again = await profile.save({ 'identity.name': 'Café Sur' }, 'owner', {
+      expectedRevision: saved.revision,
+    });
+    assert.equal(again.memoryNote, 'saved');
+    assert.equal((await profile.read()).profile.contact.phone, phone);
+  },
+);
+
+databaseTest(
+  'a memory failure after the save still reports the save',
+  async ({ open, breakMemory }) => {
+    const profile = await open('owner-a');
+    breakMemory();
+    const saved = await profile.save({ 'location.city': 'Osorno' }, 'owner', {
+      expectedRevision: null,
+    });
+    assert.equal(saved.memoryNote, 'failed');
+    const read = await profile.read();
+    assert.equal(read.revision, saved.revision);
+    assert.equal(read.profile.location.city, 'Osorno');
+  },
+);
 
 databaseTest(
   'a profile with no note-worthy fields archives the old note',
@@ -367,4 +429,45 @@ databaseTest('a disguised workspace file is not added as a photo', async ({ open
     status(415),
   );
   assert.deepEqual((await profile.read()).photos, []);
+});
+
+databaseTest('an approved update on a stale revision did not run', async ({ open }) => {
+  const profile = await open('owner-a');
+  const { revision } = await profile.save({ 'location.city': 'Frutillar' }, 'owner', {
+    expectedRevision: null,
+  });
+  const { agent } = fakeAgent(profile);
+  await assert.rejects(
+    agent.execute(
+      'NOD_business_profile_update',
+      { revision: null, changes: { 'location.city': 'Osorno' } },
+      provenance,
+    ),
+    (error: Failure & { notRun?: boolean }) => error.statusCode === 409 && error.notRun === true,
+  );
+  const read = await profile.read();
+  assert.equal(read.revision, revision);
+  assert.equal(read.profile.location.city, 'Frutillar');
+});
+
+databaseTest('a photo past the limit is refused before asking the owner', async ({ open }) => {
+  const profile = await open('owner-a');
+  for (let index = 0; index < photoMaxCount; index += 1)
+    await profile.addPhoto(png, { by: 'owner' });
+  const { agent, checks, asked } = fakeAgent(profile);
+  await assert.rejects(
+    agent.request('business_profile_add_photo', { workspaceFile: 'front.png' }, context),
+    (error: Failure & { notRun?: boolean }) => error.statusCode === 409 && error.notRun === true,
+  );
+  assert.deepEqual(checks, []);
+  assert.equal(asked.length, 0);
+  await assert.rejects(
+    agent.execute(
+      'NOD_business_profile_add_photo',
+      { workspaceFile: 'front.png', sha256: createHash('sha256').update(png).digest('hex') },
+      provenance,
+    ),
+    (error: Failure & { notRun?: boolean }) => error.statusCode === 409 && error.notRun === true,
+  );
+  assert.equal((await profile.read()).photos.length, photoMaxCount);
 });

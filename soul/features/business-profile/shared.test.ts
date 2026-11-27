@@ -7,6 +7,7 @@ import {
   legalPaths,
   sniffImage,
 } from '../src/shared/business-profile.ts';
+import { unsafe } from '../src/server/memory-tree.ts';
 
 test('sniffImage recognises jpeg, png and webp by their bytes', () => {
   assert.equal(sniffImage(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0])), 'image/jpeg');
@@ -48,4 +49,24 @@ test('businessProfileNote leaves out tax id and representative and is empty for 
   assert.doesNotMatch(note, /76\.123\.456-7/);
   assert.doesNotMatch(note, /Ana Rojas/);
   assert.equal(businessProfileNote({}), '');
+});
+
+test('businessProfileNote drops Argentine numbers that look like cards and keeps the rest', () => {
+  const phones = ['+54 9 11 1002 3757', '+54 9 11 1008 7109'];
+  for (const phone of phones) assert.ok(unsafe(phone));
+  const note = businessProfileNote(
+    {
+      identity: { name: 'Café Sur', industry: 'a café' },
+      location: { city: 'Buenos Aires', country: 'Argentina' },
+      contact: { phone: phones[0], whatsapp: phones[1], email: 'hola@cafesur.example' },
+      operations: { hours: 'Mon to Fri 8 to 20' },
+    },
+    (value) => !unsafe(value),
+  );
+  assert.equal(unsafe(note), false);
+  assert.doesNotMatch(note, /1002|1008|Phone|WhatsApp/);
+  assert.match(note, /Café Sur/);
+  assert.match(note, /Buenos Aires/);
+  assert.match(note, /Email: hola@cafesur\.example\./);
+  assert.match(note, /Hours: Mon to Fri 8 to 20\./);
 });

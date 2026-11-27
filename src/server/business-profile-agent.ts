@@ -5,6 +5,7 @@ import {
   businessFieldPaths,
   legalPaths,
   photoMaxBytes,
+  photoMaxCount,
   sniffImage,
   type BusinessProfile,
   type FieldPath,
@@ -20,7 +21,7 @@ type Approvals = Pick<Awaited<ReturnType<typeof createApprovals>>, 'request'>;
 type RequestOptions = NonNullable<Parameters<Approvals['request']>[3]>;
 
 const fail = (statusCode: number, message: string) =>
-  Object.assign(new Error(message), { statusCode });
+  Object.assign(new Error(message), { statusCode, notRun: true as const });
 
 const pathSchema = z.enum(businessFieldPaths as [FieldPath, ...FieldPath[]]);
 
@@ -126,6 +127,11 @@ export function createBusinessAgent(options: {
       };
     } else if (action === 'business_profile_add_photo') {
       const photo = photoInput.parse(args);
+      if ((await profile.read()).photos.length >= photoMaxCount)
+        throw fail(
+          409,
+          `The business already has ${photoMaxCount} photos. Ask the owner to remove one before adding another.`,
+        );
       const bytes = await readPhoto(turn, photo.workspaceFile);
       input = { ...photo, sha256: digest(bytes) };
       shown = {

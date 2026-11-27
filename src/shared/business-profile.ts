@@ -127,11 +127,16 @@ const noteFieldChars = 400;
 
 type NoteProfile = Partial<Record<Section, Partial<Record<string, string | null | undefined>>>>;
 
-export function businessProfileNote(profile: NoteProfile): string {
+export function businessProfileNote(
+  profile: NoteProfile,
+  keep: (value: string) => boolean = () => true,
+): string {
   const get = (path: string) => {
     const [section, key] = path.split('.') as [Section, string];
     const value = (profile[section]?.[key] ?? '').replace(/[\s\p{Cc}]+/gu, ' ').trim();
-    return value.length > noteFieldChars ? `${value.slice(0, noteFieldChars).trimEnd()}…` : value;
+    const short =
+      value.length > noteFieldChars ? `${value.slice(0, noteFieldChars).trimEnd()}…` : value;
+    return short && keep(short) ? short : '';
   };
   const place = [
     get('location.address'),
