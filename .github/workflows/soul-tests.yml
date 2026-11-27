@@ -30,6 +30,14 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Give the test database enough connections
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -c "ALTER SYSTEM SET max_connections = 300"
+          docker restart ${{ job.services.postgres.id }}
+          until pg_isready -h localhost -U postgres; do sleep 1; done
+          test "$(psql -h localhost -U postgres -tAc 'show max_connections')" = 300
       - run: pnpm run typecheck
       - run: pnpm run lint
       - run: pnpm test
