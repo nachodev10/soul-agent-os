@@ -103,7 +103,6 @@ export function createBusinessAgent(options: {
       return untrustedBlock('business profile', JSON.stringify(current));
     }
     let input: Record<string, unknown>;
-    let ownerFields: FieldPath[] = [];
     let shown: Record<string, unknown>;
     if (action === 'business_profile_update') {
       const update = parseUpdate(args);
@@ -114,7 +113,7 @@ export function createBusinessAgent(options: {
           'The business profile changed since you read it. Read it again with business_profile_get before proposing changes.',
         );
       const changed = Object.keys(update.changes) as FieldPath[];
-      ownerFields = changed.filter((path) => current.sources[path]?.by === 'owner');
+      const ownerFields = changed.filter((path) => current.sources[path]?.by === 'owner');
       input = update;
       shown = {
         changes: changed.map((path) => ({
@@ -138,12 +137,10 @@ export function createBusinessAgent(options: {
     } else throw new Error(`${action} is not a business profile action.`);
     const nodAction = `NOD_${action}`;
     const verdict = await options.trust().check(turn, nodAction, input, signal);
-    const allowed = !verdict.confirm && ownerFields.length === 0;
     return options.approvals().request(turn, nodAction, input, {
       ...provenance,
       signal,
-      allowed,
-      ...(allowed && !verdict.confirm ? { basis: verdict.basis } : {}),
+      allowed: false,
       admit,
       details: { ...shown, ...(verdict.confirm ? { reason: verdict.reason } : {}) },
     });
