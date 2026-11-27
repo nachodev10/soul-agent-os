@@ -173,6 +173,7 @@ import { runtimeAccount } from './account-profile.ts';
 import { createAccountSession } from './account.ts';
 import { connectedGmail } from '../shared/onboarding.ts';
 import { createPostgresObjectStore } from './object-storage.ts';
+import { createBusinessProfile } from './business-profile.ts';
 import { loadPrivacyNoticeFile, registerPrivacyNotice } from './privacy.ts';
 import { createDocumentation } from './documentation.ts';
 import { initializeDatabase, pool } from './db.ts';
@@ -1030,6 +1031,8 @@ async function initializeApplication(
     store: memoryStore,
     analytics: captureAnalytics,
   });
+  const businessProfile = createBusinessProfile({ pool, ownerId, memory });
+  await businessProfile.initialize();
   const onboardingProfile = createOnboardingProfile({
     memory,
     profileAnalytics: analytics.personProfileAvailable
@@ -3488,6 +3491,7 @@ async function initializeApplication(
   scheduleIdeas.registerRoutes(app);
   onboardingSuggestions.registerRoutes(app);
   onboardingProfile.registerRoutes(app);
+  businessProfile.registerRoutes(app);
   tasks.registerRoutes(app);
   triage.registerRoutes(app);
   let channelSettings: Awaited<ReturnType<typeof createChannelSettings>> | undefined;

@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import { join, dirname, extname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { applyBusinessProfileHooks } from './features/business-profile/hooks.mjs';
 
 const soul = dirname(fileURLToPath(import.meta.url));
 const root = dirname(soul);
@@ -71,6 +72,8 @@ const features = [
     from: 'features/business-profile/shared.test.ts',
     to: 'tests/business-profile-shared.test.ts',
   },
+  { from: 'features/business-profile/server.ts', to: 'src/server/business-profile.ts' },
+  { from: 'features/business-profile/server.test.ts', to: 'tests/business-profile.test.ts' },
 ];
 for (const { from, to } of features) copy(from, to);
 
@@ -222,6 +225,7 @@ for (const name of readdirSync(join(root, '.github/workflows'))) {
 }
 copy('README.md', 'README.md');
 copy('MODIFICATIONS.md', 'MODIFICATIONS.md');
+applyBusinessProfileHooks(edit);
 
 if (misses.length) {
   console.error('Soul branding: these hooks no longer match upstream and need a look:');
