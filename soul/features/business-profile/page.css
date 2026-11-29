@@ -1,0 +1,67 @@
+.business-page {
+  container-type: inline-size;
+}
+
+.business-cards {
+  display: grid;
+  gap: var(--secondary-section-gap);
+}
+
+.business-card {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--input-radius);
+  background: var(--surface);
+}
+
+.business-card > h2 {
+  margin: 0;
+  font-size: var(--text-control);
+  font-weight: 600;
+}
+
+.business-field {
+  display: grid;
+  gap: 4px;
+}
+
+.business-field textarea.input {
+  min-height: 96px;
+  resize: vertical;
+  font: inherit;
+}
+
+.business-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.business-photos > li {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.business-photos img,
+.business-photo-missing {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--input-radius);
+  background: var(--surface-subtle);
+  object-fit: cover;
+}
+
+.business-photo-missing {
+  display: grid;
+  padding: 8px;
+  place-items: center;
+  color: var(--muted-foreground);
+  font-size: var(--text-control);
+  text-align: center;
+}

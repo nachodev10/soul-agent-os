@@ -173,6 +173,8 @@ import { runtimeAccount } from './account-profile.ts';
 import { createAccountSession } from './account.ts';
 import { connectedGmail } from '../shared/onboarding.ts';
 import { createPostgresObjectStore } from './object-storage.ts';
+import { createBusinessAgent } from './business-profile-agent.ts';
+import { createBusinessProfile } from './business-profile.ts';
 import { loadPrivacyNoticeFile, registerPrivacyNotice } from './privacy.ts';
 import { createDocumentation } from './documentation.ts';
 import { initializeDatabase, pool } from './db.ts';
@@ -1030,6 +1032,15 @@ async function initializeApplication(
     store: memoryStore,
     analytics: captureAnalytics,
   });
+  const businessProfile = createBusinessProfile({ pool, ownerId, memory });
+  await businessProfile.initialize();
+  const businessAgent = createBusinessAgent({
+    profile: businessProfile,
+    trust: () => trust,
+    approvals: () => approvals,
+    readWorkspaceFile: (turn, path, maxBytes) =>
+      workspace.readArtifact(turn.threadId, path, maxBytes, 'attachment'),
+  });
   const onboardingProfile = createOnboardingProfile({
     memory,
     profileAnalytics: analytics.personProfileAvailable
@@ -1313,9 +1324,9 @@ async function initializeApplication(
             ? `the task "${await tasks.modelTask(id)}"`
             : 'the task being started'
           : {
-              chat: 'when the owner talks to Nod',
+              chat: 'when the owner talks to Soul',
               schedules: 'schedules without their own model',
-              background: 'work Nod starts on its own',
+              background: 'work Soul starts on its own',
             }[scope];
     return {
       service: modelSource(connection),
@@ -1659,8 +1670,12 @@ async function initializeApplication(
                 null,
                 () => provenance.signal?.aborted === true,
               )
-            : action === 'NOD_limits_update'
-              ? withTurnLock(turnLock, (client) => ledger.setLimits(args, 'agent', client))
+            : action === 'NOD_limits_update' || action.startsWith('NOD_business_profile_')
+              ? withTurnLock(turnLock, (client) =>
+                  action === 'NOD_limits_update'
+                    ? ledger.setLimits(args, 'agent', client)
+                    : businessAgent.execute(action, args, provenance),
+                )
               : scheduleWrite
                 ? transaction(
                     async (client) => {
@@ -1720,7 +1735,7 @@ async function initializeApplication(
                             .catch((error: unknown) => {
                               throw Object.assign(
                                 new Error(
-                                  `Nod could not check the selected Gmail account for deletion: ${safeIntegrationFailure(error)}`,
+                                  `Soul could not check the selected Gmail account for deletion: ${safeIntegrationFailure(error)}`,
                                 ),
                                 { notRun: true },
                               );
@@ -1763,7 +1778,7 @@ async function initializeApplication(
                               .catch((error: unknown) => {
                                 throw Object.assign(
                                   new Error(
-                                    `Nod could not recheck permission to read the Gmail draft before deletion: ${safeIntegrationFailure(error)}`,
+                                    `Soul could not recheck permission to read the Gmail draft before deletion: ${safeIntegrationFailure(error)}`,
                                   ),
                                   { notRun: true },
                                 );
@@ -1771,7 +1786,7 @@ async function initializeApplication(
                             if (readVerdict.confirm)
                               throw Object.assign(
                                 new Error(
-                                  'Nod could not authorize a fresh Gmail draft read before deletion.',
+                                  'Soul could not authorize a fresh Gmail draft read before deletion.',
                                 ),
                                 { notRun: true },
                               );
@@ -1788,7 +1803,7 @@ async function initializeApplication(
                               .catch((error: unknown) => {
                                 throw Object.assign(
                                   new Error(
-                                    `Nod could not recheck the Gmail draft before deletion: ${safeIntegrationFailure(error)}`,
+                                    `Soul could not recheck the Gmail draft before deletion: ${safeIntegrationFailure(error)}`,
                                   ),
                                   { notRun: true },
                                 );
@@ -1798,7 +1813,7 @@ async function initializeApplication(
                               .catch((error: unknown) => {
                                 throw Object.assign(
                                   new Error(
-                                    `Nod could not record the Gmail draft read before deletion: ${safeIntegrationFailure(error)}`,
+                                    `Soul could not record the Gmail draft read before deletion: ${safeIntegrationFailure(error)}`,
                                   ),
                                   { notRun: true },
                                 );
@@ -1807,7 +1822,7 @@ async function initializeApplication(
                             if (!currentTarget)
                               throw Object.assign(
                                 new Error(
-                                  'Nod could not verify the Gmail draft before deletion. Ask again before deleting it.',
+                                  'Soul could not verify the Gmail draft before deletion. Ask again before deleting it.',
                                 ),
                                 { notRun: true },
                               );
@@ -1989,7 +2004,8 @@ async function initializeApplication(
         isComputerAction(action)
       )
         return;
-      if (action === 'NOD_limits_update') limitsInput.parse(args);
+      if (action.startsWith('NOD_business_profile_')) businessAgent.validate(action, args);
+      else if (action === 'NOD_limits_update') limitsInput.parse(args);
       else if (action.startsWith('NOD_')) {
         if (
           ['NOD_schedule_update', 'NOD_schedule_pause', 'NOD_schedule_cancel'].includes(action) &&
@@ -2291,7 +2307,7 @@ async function initializeApplication(
       typeof calendarId !== 'string' ||
       !calendarId.trim()
     )
-      throw new Error('Nod cannot identify the Calendar event proposed for change.');
+      throw new Error('Soul cannot identify the Calendar event proposed for change.');
     const readAction = 'GOOGLECALENDAR_EVENTS_GET';
     const readArgs = {
       connectionId: args.connectionId,
@@ -2304,8 +2320,8 @@ async function initializeApplication(
     if (verdict.confirm)
       throw new Error(
         verdict.reason === 'rule'
-          ? 'Your rules require confirmation before reading this Calendar event, so Nod did not identify it or propose a change.'
-          : 'Nod could not authorize the Calendar read needed to identify this event, so it did not propose a change.',
+          ? 'Your rules require confirmation before reading this Calendar event, so Soul did not identify it or propose a change.'
+          : 'Soul could not authorize the Calendar read needed to identify this event, so it did not propose a change.',
       );
     let observed: unknown;
     try {
@@ -2321,15 +2337,15 @@ async function initializeApplication(
     } catch (error) {
       signal?.throwIfAborted();
       throw new Error(
-        `The Calendar event read failed: ${safeIntegrationFailure(error)} Nod did not change the event.`,
+        `The Calendar event read failed: ${safeIntegrationFailure(error)} Soul did not change the event.`,
       );
     }
     if ((await integrations.binding(String(args.connectionId ?? ''))) !== binding)
-      throw new Error('The selected Calendar account changed while Nod read the event.');
+      throw new Error('The selected Calendar account changed while Soul read the event.');
     const target = calendarEventTarget(observed, eventId);
     if (!target)
       throw new Error(
-        'Nod cannot verify the Calendar event, its dates and its version, so it did not propose or make a change.',
+        'Soul cannot verify the Calendar event, its dates and its version, so it did not propose or make a change.',
       );
     await ledger.action(turn.turnId, readAction, verdict.basis);
     signal?.throwIfAborted();
@@ -2807,7 +2823,7 @@ async function initializeApplication(
         }
         if (action === 'bug_report_draft' || action === 'bug_report_send') {
           if (!readyDrafts().configured)
-            return 'Bug reports cannot be sent from this Nod. Describe the problem in your reply instead.';
+            return 'Bug reports cannot be sent from this Soul. Describe the problem in your reply instead.';
         }
         if (action === 'bug_report_draft') {
           const { summary } = z.object({ summary: z.string().trim().min(1).max(4000) }).parse(args);
@@ -2835,6 +2851,8 @@ async function initializeApplication(
             details: verdict.confirm ? { reason: verdict.reason } : {},
           });
         }
+        if (action.startsWith('business_profile_'))
+          return businessAgent.request(action, args, { turn, provenance, signal, admit });
         if (action === 'limits_update') {
           const input = limitsInput.parse(args);
           const verdict = await trust.check(turn, 'NOD_limits_update', input, signal);
@@ -3207,7 +3225,7 @@ async function initializeApplication(
             const item = deletingDraft ? 'draft' : 'message';
             const connectionId = prepared.connectionId;
             if (typeof itemId !== 'string' || !itemId.trim() || typeof connectionId !== 'string')
-              throw new Error(`Nod cannot identify the Gmail ${item} proposed for deletion.`);
+              throw new Error(`Soul cannot identify the Gmail ${item} proposed for deletion.`);
             targetBinding = await integrations.binding(connectionId);
             if (!targetBinding)
               throw new Error('The selected Gmail account is no longer available for deletion.');
@@ -3230,10 +3248,10 @@ async function initializeApplication(
             if (readVerdict.confirm)
               throw new Error(
                 readVerdict.reason === 'rule'
-                  ? `Your rules require confirmation before reading this Gmail ${item}, so Nod did not identify it or propose deletion. Allow this read in your rules before asking to delete it.`
+                  ? `Your rules require confirmation before reading this Gmail ${item}, so Soul did not identify it or propose deletion. Allow this read in your rules before asking to delete it.`
                   : deletingDraft
-                    ? 'Nod could not authorize the Gmail draft read needed to identify this draft, so it did not propose deletion.'
-                    : 'Nod could not authorize the Gmail metadata read needed to identify this message, so it did not propose deletion.',
+                    ? 'Soul could not authorize the Gmail draft read needed to identify this draft, so it did not propose deletion.'
+                    : 'Soul could not authorize the Gmail metadata read needed to identify this message, so it did not propose deletion.',
               );
             let observed: unknown;
             try {
@@ -3249,7 +3267,7 @@ async function initializeApplication(
             } catch (error) {
               options.signal?.throwIfAborted();
               throw new Error(
-                `The Gmail ${deletingDraft ? 'draft' : 'metadata'} read failed: ${safeIntegrationFailure(error)} Nod did not ask for approval or delete the ${item}.`,
+                `The Gmail ${deletingDraft ? 'draft' : 'metadata'} read failed: ${safeIntegrationFailure(error)} Soul did not ask for approval or delete the ${item}.`,
               );
             }
             await ledger.action(turn.turnId, readAction, readVerdict.basis);
@@ -3263,13 +3281,13 @@ async function initializeApplication(
             } else target = gmailMessageTarget(observed, itemId);
             if (!target)
               throw new Error(
-                `Nod cannot verify which Gmail ${item} this would delete, so it did not ask for approval or delete it.`,
+                `Soul cannot verify which Gmail ${item} this would delete, so it did not ask for approval or delete it.`,
               );
           }
           if (isCalendarEventChange(action)) {
             const connectionId = prepared.connectionId;
             if (typeof connectionId !== 'string')
-              throw new Error('Nod cannot identify the Calendar account proposed for change.');
+              throw new Error('Soul cannot identify the Calendar account proposed for change.');
             targetBinding = await integrations.binding(connectionId);
             let boundAccountId: unknown;
             try {
@@ -3488,6 +3506,7 @@ async function initializeApplication(
   scheduleIdeas.registerRoutes(app);
   onboardingSuggestions.registerRoutes(app);
   onboardingProfile.registerRoutes(app);
+  businessProfile.registerRoutes(app);
   tasks.registerRoutes(app);
   triage.registerRoutes(app);
   let channelSettings: Awaited<ReturnType<typeof createChannelSettings>> | undefined;
