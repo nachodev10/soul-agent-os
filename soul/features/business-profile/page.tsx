@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PageTitle } from '../components/page-title';
 import {
   Button,
   Dialog,
@@ -19,7 +18,7 @@ import {
   longMax,
   photoMaxBytes,
   shortMax,
-  type BusinessProfile,
+  type BusinessProfile as Profile,
   type FieldPath,
   type FieldSource,
   type Section,
@@ -37,7 +36,7 @@ type Photo = {
 };
 
 type Snapshot = {
-  profile: BusinessProfile;
+  profile: Profile;
   sources: Partial<Record<FieldPath, FieldSource>>;
   revision: string | null;
   photos: Photo[];
@@ -70,12 +69,12 @@ function label(key: string) {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function valueAt(profile: BusinessProfile, path: FieldPath) {
+function valueAt(profile: Profile, path: FieldPath) {
   const [section, key] = path.split('.') as [Section, string];
   return (profile[section] as Record<string, string | null>)[key] ?? '';
 }
 
-function toDraft(profile: BusinessProfile): Draft {
+function toDraft(profile: Profile): Draft {
   return Object.fromEntries(
     businessFieldPaths.map((path) => [path, valueAt(profile, path)]),
   ) as Draft;
@@ -133,7 +132,7 @@ function SourceNote({ source }: { source?: FieldSource }) {
   );
 }
 
-export function Business({ onAsk }: { onAsk(text: string): void }) {
+export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
   const [data, setData] = useState<Snapshot | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -289,22 +288,19 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
   }
 
   return (
-    <div className="content-page secondary-page business-page">
-      <header className="page-heading secondary-heading">
-        <PageTitle path="/business" />
-        <div className="secondary-heading-actions">
-          <Button type="button" variant="outline" onClick={() => requestExit(() => onAsk(askText))}>
-            Ask Soul to fill it in
-          </Button>
-          <Button
-            type="button"
-            disabled={!changed.length || saving || stale}
-            onClick={() => void save()}
-          >
-            {saving ? 'Saving…' : 'Save'}
-          </Button>
-        </div>
-      </header>
+    <div className="business-profile">
+      <div className="business-profile-actions secondary-heading-actions">
+        <Button type="button" variant="outline" onClick={() => requestExit(() => onAsk(askText))}>
+          Ask Soul to fill it in
+        </Button>
+        <Button
+          type="button"
+          disabled={!changed.length || saving || stale}
+          onClick={() => void save()}
+        >
+          {saving ? 'Saving…' : 'Save'}
+        </Button>
+      </div>
       {stale && (
         <Notice>
           {staleText}{' '}

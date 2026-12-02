@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { PoolClient } from 'pg';
 import { z } from 'zod';
 import {
   businessChangesSchema,
@@ -156,14 +157,20 @@ export function createBusinessAgent(options: {
     action: string,
     args: Record<string, unknown>,
     provenance: { threadId: string; turnId: string },
+    client?: PoolClient,
   ): Promise<unknown> {
     const name = actionName(action);
     if (name === 'business_profile_update') {
       const update = parseUpdate(args);
-      return profile.save(update.changes, 'agent', {
-        expectedRevision: update.revision,
-        ...(update.urls ? { urls: update.urls } : {}),
-      });
+      return profile.save(
+        update.changes,
+        'agent',
+        {
+          expectedRevision: update.revision,
+          ...(update.urls ? { urls: update.urls } : {}),
+        },
+        client,
+      );
     }
     if (name === 'business_profile_add_photo') {
       const photo = photoArgs.parse(args);
@@ -176,11 +183,15 @@ export function createBusinessAgent(options: {
           ),
           { notRun: true },
         );
-      return profile.addPhoto(bytes, {
-        by: 'agent',
-        ...(photo.caption ? { caption: photo.caption } : {}),
-        ...(photo.sourceUrl ? { sourceUrl: photo.sourceUrl } : {}),
-      });
+      return profile.addPhoto(
+        bytes,
+        {
+          by: 'agent',
+          ...(photo.caption ? { caption: photo.caption } : {}),
+          ...(photo.sourceUrl ? { sourceUrl: photo.sourceUrl } : {}),
+        },
+        client,
+      );
     }
     throw new Error(`${action} is not a business profile change.`);
   }

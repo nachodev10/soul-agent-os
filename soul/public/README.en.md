@@ -29,6 +29,7 @@ Soul is an agent with its own computer. It does your business's repetitive work 
 - **Remembers what you tell it.** You can see, edit or forget each note, next to the message it came from.
 - **Keeps watch for you.** Scheduled checks that only tell you when something changes.
 - **One conversation.** The app, your browser, WhatsApp and Telegram all show the same conversation.
+- **Knows your business.** A page with your business profile and a dashboard you arrange your way: approvals, tasks, this month's spend and more. You or Soul can arrange it, and Soul asks before changing the profile.
 
 Some jobs to hand off: chasing late invoices, answering reviews, building the weekly report, sorting month-end paperwork, getting quotes from suppliers and turning email and Slack requests into tasks.
 

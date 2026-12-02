@@ -65,3 +65,13 @@
   font-size: var(--text-control);
   text-align: center;
 }
+
+.business-profile {
+  display: grid;
+  gap: var(--secondary-section-gap);
+}
+
+.business-profile-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}

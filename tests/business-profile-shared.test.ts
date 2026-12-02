@@ -8,6 +8,8 @@ import {
   sniffImage,
 } from '../src/shared/business-profile.ts';
 import { unsafe } from '../src/server/memory-tree.ts';
+import { appPagePath } from '../src/shared/app-links.ts';
+import { sidebarItems } from '../src/web/lib/navigation.ts';
 
 test('sniffImage recognises jpeg, png and webp by their bytes', () => {
   assert.equal(sniffImage(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0])), 'image/jpeg');
@@ -69,4 +71,8 @@ test('businessProfileNote drops Argentine numbers that look like cards and keeps
   assert.match(note, /Buenos Aires/);
   assert.match(note, /Email: hola@cafesur\.example\./);
   assert.match(note, /Hours: Mon to Fri 8 to 20\./);
+});
+
+test('every sidebar page opens in the desktop app with the owner key', () => {
+  for (const item of sidebarItems) assert.equal(appPagePath(item.path), item.path, item.path);
 });
