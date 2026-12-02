@@ -287,7 +287,7 @@ export function CloudKeyFields({
     return showWorkspace || workspaceFallback || workspaces.length > 0 ? (
       <>
         {workspaces.length > 0 && (
-          <Field label="Workspace" hint="Choose the workspace Nod should use.">
+          <Field label="Workspace" hint="Choose the workspace Soul should use.">
             <select
               className="input"
               value={
@@ -948,7 +948,7 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
                   {!usesServerAddress(panel.provider) && <ModelKeyHelp provider={panel.provider} />}
                   {usesServerAddress(panel.provider) && (
                     <p className="model-key-note">
-                      Nod also uses this model to check actions. Smaller models decide less
+                      Soul also uses this model to check actions. Smaller models decide less
                       reliably.
                     </p>
                   )}
@@ -991,7 +991,7 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
                 </Button>
               </div>
               <details className="model-details">
-                <summary>Browser didn’t return to Nod?</summary>
+                <summary>Browser didn’t return to Soul?</summary>
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();

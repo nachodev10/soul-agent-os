@@ -568,7 +568,7 @@ export async function insertBugReportDraft(
   );
   return insertAssistantMessage(client, turn, text, [], streamId, undefined, {
     version: 1,
-    title: 'Bug report for the Nod team',
+    title: 'Bug report for the Soul team',
     sources: [],
     type: 'bug-report',
     draftId,
@@ -1573,7 +1573,7 @@ const interrupted = 'Interrupted.';
 
 const offlineCause =
   /\(transport cause: (ENOTFOUND|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|ENETDOWN)\)\s*\[request phase: [^\]]*\]$/;
-const offlineHint = `Scheduled tasks run only while this computer is awake and online. To keep them running while it sleeps, [run Nod on a server](https://nod.n8n.io/docs/deploy/self-host/).`;
+const offlineHint = `Scheduled tasks run only while this computer is awake and online. To keep them running while it sleeps, [run Soul on a server](https://nod.n8n.io/docs/deploy/self-host/).`;
 
 function offlineFailure(error: unknown, provider: string | undefined) {
   if (
@@ -1586,7 +1586,7 @@ function offlineFailure(error: unknown, provider: string | undefined) {
   const name =
     (modelProviderNames as Record<string, string>)[provider ?? ''] ?? 'the model provider';
   return {
-    reason: `Nod couldn't reach ${name} because this computer had no internet connection`,
+    reason: `Soul couldn't reach ${name} because this computer had no internet connection`,
     code,
   };
 }
@@ -1667,12 +1667,12 @@ function hostFailure(error: unknown) {
     if (code === 'ENOSPC' || code === 'EDQUOT')
       return {
         expected: true,
-        text: `This computer is out of disk space, so Nod couldn't save its work (${failureText(error)}). Free up some space, then reply to continue.`,
+        text: `This computer is out of disk space, so Soul couldn't save its work (${failureText(error)}). Free up some space, then reply to continue.`,
       };
     if (syscall === 'connect' && typeof address === 'string' && loopbackHost(address))
       return {
         expected: false,
-        text: `Nod lost the connection to a service it runs on this computer (${failureText(error)}). Restart Nod, then reply to continue. If it keeps happening, restart this computer.`,
+        text: `Soul lost the connection to a service it runs on this computer (${failureText(error)}). Restart Soul, then reply to continue. If it keeps happening, restart this computer.`,
       };
   }
 }
@@ -1784,7 +1784,7 @@ async function failTurn(
     typeof presented === 'string' && presented.trim()
       ? presented
       : error === interrupted
-        ? `I was interrupted before I finished${work ? ` “${work}”` : ''}. ${turn.outside_action ? 'Something I started outside Nod may not have finished, so check it before you ask me to continue.' : 'Nothing was sent, submitted or deleted since your last message. Reply to continue.'}`
+        ? `I was interrupted before I finished${work ? ` “${work}”` : ''}. ${turn.outside_action ? 'Something I started outside Soul may not have finished, so check it before you ask me to continue.' : 'Nothing was sent, submitted or deleted since your last message. Reply to continue.'}`
         : `I couldn't finish ${work ? `“${work}”` : 'this'}. ${error}${next && (work || failure !== 'offline') ? ` ${next}` : ''}`;
   const message =
     failure === 'model'
@@ -1817,7 +1817,7 @@ async function failTurn(
         client,
         ref,
         message.trim(),
-        `Nod stopped on an unexpected error${type ? ` (${type})` : ''} while working on a request.`,
+        `Soul stopped on an unexpected error${type ? ` (${type})` : ''} while working on a request.`,
         streamId,
       );
     else
@@ -2540,7 +2540,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         result,
         async (text) => {
           if (dependencies.workspaceAvailable?.() === false)
-            throw new Error('Nod’s workspace is unavailable right now');
+            throw new Error('Soul’s workspace is unavailable right now');
           return workspaceReference(
             await stage(
               randomUUID(),
