@@ -98,13 +98,33 @@ Todo lo propio de Soul vive en la carpeta [`soul/`](soul). El resto del reposito
 node soul/apply.mjs
 ```
 
-## Perfil del negocio
+## Business: perfil y panel
 
-Soul guarda los datos de tu negocio en una página propia, la segunda del menú izquierdo: nombre y descripción, datos legales, ubicación, contacto, horarios y políticas, y hasta 30 fotos (JPEG, PNG o WebP, de hasta 10 MB cada una). Tú los editas y guardas. Si alguien más cambió el perfil mientras editabas, Soul te avisa y te deja recargar.
+Business es la segunda página del menú izquierdo y tiene dos pestañas: Overview y Profile.
+
+**Overview** es un panel con tarjetas. Hay siete:
+
+- `pending_approvals`: lo que espera tu aprobación.
+- `profile_completeness`: cuántos de los 23 campos del perfil están llenos y cuántas fotos hay.
+- `open_tasks`: tareas abiertas.
+- `upcoming_schedules`: próximas programaciones.
+- `month_spend`: gasto del mes.
+- `recent_activity`: lo último que pasó (ancha por defecto).
+- `business_card`: resumen del negocio. No viene en el panel por defecto; se agrega.
+
+Cada tarjeta se carga por separado. Si una fuente falla, esa tarjeta muestra el error concreto y las demás siguen. En una cuenta nueva, las tarjetas vacías (aprobaciones, tareas, programaciones y actividad) explican cómo empezar, y ninguna muestra errores ni números inválidos.
+
+**Para personalizarlo**, pulsa Customize. Puedes subir o bajar una tarjeta, hacerla ancha o pequeña, ocultarla, agregar una del catálogo o volver al diseño por defecto con Reset to default. Done guarda y Cancel descarta. También puedes pedirlo con «Ask Soul to arrange it» o escribiéndole en la conversación. Soul lee y cambia el panel con las acciones `business_dashboard_get` y `business_dashboard_update`, y solo usa ids del catálogo y tamaños.
+
+**Si dos ventanas editan a la vez**, la segunda en guardar recibe un aviso («Someone changed this dashboard. Reload to see the latest version.») y no pisa nada. Recarga y vuelve a hacer el cambio.
+
+**Perfil.** La pestaña Profile guarda los datos de tu negocio: nombre y descripción, datos legales, ubicación, contacto, horarios y políticas, y hasta 30 fotos (JPEG, PNG o WebP, de hasta 10 MB cada una). Tú los editas y guardas. Si alguien más cambió el perfil mientras editabas, Soul te avisa y te deja recargar. Si cambias de pestaña con cambios sin guardar, no se pierden.
 
 Con «Ask Soul to fill it in», el agente revisa tu web, tu ficha pública en el mapa y tus redes, y propone cambios. Cada cambio del agente, en campos o fotos, te pide aprobación. La tarjeta resume el cambio propuesto y marca los campos que escribiste tú. Después de aprobar, ves los valores completos en la página del negocio. Los datos legales que propone deben citar la página de donde salen. Nada de una página web llega a la memoria del agente sin tu aprobación. Al guardar, Soul deja una nota corta en su memoria (`about/business`), sin el número de identificación fiscal ni el representante legal.
 
-El código vive en [`soul/features/business-profile/`](soul/features/business-profile): `shared.ts`, `server.ts`, `agent.ts`, `page.tsx`, `page.css`, `SKILL.md`, `hooks.mjs` y sus pruebas. `soul/apply.mjs` copia esos archivos a `src/` y `tests/`, y `hooks.mjs` inserta una línea en cada archivo del código base que debe conocerlos: `src/server/composition.ts`, `src/runtime/tools.ts`, `src/server/action-presentation.ts`, `src/web/lib/navigation.ts`, `src/web/app.tsx` y `src/web/main.tsx`. Cada línea se ubica con un ancla, un texto del archivo original.
+**Quién puede cambiarlos.** Los cambios al perfil y al panel cuentan como ajustes de Soul. Soul los hace solo cuando tú lo pides con tus palabras o una regla tuya lo cubre. Las instrucciones permanentes y las aprobaciones de una programación no bastan; en esos casos, Soul te pregunta.
+
+El código vive en [`soul/features/business-profile/`](soul/features/business-profile): el perfil (`shared.ts`, `server.ts`, `agent.ts`, `page.tsx`, `page.css`), el panel (`dashboard-shared.ts`, `dashboard-server.ts`, `dashboard-agent.ts`, `hub.tsx`, `hub.css`), `SKILL.md`, `hooks.mjs` y sus pruebas. `soul/apply.mjs` copia esos archivos a `src/` y `tests/`, y `hooks.mjs` inserta líneas en cada archivo del código base que debe conocerlos: `src/server/composition.ts`, `src/runtime/tools.ts`, `src/server/action-presentation.ts`, `src/server/trust-basis.ts`, `src/server/trust-jev.ts`, `src/shared/app-pages.json` (la app de escritorio solo pasa la llave del dueño a las páginas de esa lista), `src/web/lib/navigation.ts`, `src/web/app.tsx` y `src/web/main.tsx`. Cada línea se ubica con un ancla, un texto del archivo original.
 
 Si una actualización mueve un ancla, `node soul/apply.mjs` termina con error y nombra el archivo, `soul/sync.sh` deja todo como estaba y GitHub te avisa por correo. Abre ese archivo, busca dónde quedó el texto y corrige el ancla en `soul/features/business-profile/hooks.mjs`. Luego corre `node soul/apply.mjs`.
 

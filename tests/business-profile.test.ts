@@ -7,6 +7,7 @@ import { noteChars } from '../src/shared/memory.ts';
 import { emptyTree, unsafe, type Tree } from '../src/server/memory-tree.ts';
 import { createBusinessProfile } from '../src/server/business-profile.ts';
 import { createBusinessAgent } from '../src/server/business-profile-agent.ts';
+import { transaction } from '../src/server/transaction.ts';
 
 const png = Buffer.concat([
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -15,6 +16,7 @@ const png = Buffer.concat([
 
 type Note = { area: string; slug: string; text: string };
 type Context = {
+  pool: pg.Pool;
   open: (ownerId: string) => Promise<ReturnType<typeof createBusinessProfile>>;
   restated: Note[][];
   tree: Tree;
@@ -76,6 +78,7 @@ const databaseTest = (name: string, run: (context: Context) => Promise<void>) =>
       return profile;
     };
     await run({
+      pool,
       open,
       restated,
       tree,
@@ -410,6 +413,40 @@ databaseTest('an approved update is saved as agent with its source', async ({ op
   assert.equal(sources['contact.website']?.url, url);
   assert.ok(sources['contact.website']?.at);
 });
+
+databaseTest(
+  'agent profile writes ride the caller’s transaction and note memory only after it commits',
+  async ({ open, pool, restated }) => {
+    const profile = await open('owner-a');
+    const { agent } = fakeAgent(profile);
+    const update = { revision: null, changes: { 'location.city': 'Puerto Varas' } };
+    const photo = {
+      workspaceFile: 'photo.png',
+      sha256: createHash('sha256').update(png).digest('hex'),
+    };
+    const stopped = new Error('turn stopped');
+    await assert.rejects(
+      transaction(async (client) => {
+        await agent.execute('NOD_business_profile_update', update, provenance, client);
+        await agent.execute('NOD_business_profile_add_photo', photo, provenance, client);
+        throw stopped;
+      }, pool),
+      stopped,
+    );
+    const rolledBack = await profile.read();
+    assert.equal(rolledBack.revision, null);
+    assert.equal(rolledBack.photos.length, 0);
+    assert.equal(restated.length, 0);
+    const saved = (await transaction(
+      (client) => agent.execute('NOD_business_profile_update', update, provenance, client),
+      pool,
+    )) as { revision: string };
+    assert.equal((await profile.read()).revision, saved.revision);
+    for (let tries = 0; restated.length === 0 && tries < 50; tries++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.match(restated.at(-1)![0]!.text, /Puerto Varas/);
+  },
+);
 
 databaseTest('a disguised workspace file is not added as a photo', async ({ open }) => {
   const profile = await open('owner-a');

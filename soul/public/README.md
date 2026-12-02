@@ -29,6 +29,7 @@ Soul es un agente con su propio computador. Hace el trabajo repetitivo de tu neg
 - **Recuerda lo que le dices.** Ves, editas u olvidas cada nota, junto al mensaje de donde salió.
 - **Vigila por ti.** Tareas programadas que solo te avisan cuando algo cambia.
 - **Una sola conversación.** La app, el navegador, WhatsApp y Telegram muestran la misma conversación.
+- **Conoce tu negocio.** Una página con el perfil de tu negocio y un panel que armas a tu gusto: aprobaciones, tareas, gasto del mes y más. Tú o Soul lo ordenan, y Soul te pregunta antes de cambiar el perfil.
 
 Algunos trabajos para delegar: cobrar facturas atrasadas, responder reseñas, armar el reporte semanal, ordenar el papeleo de fin de mes, cotizar con proveedores y pasar a tareas lo que llega por correo y Slack.
 

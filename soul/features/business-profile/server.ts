@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
 import {
   businessChangesSchema,
@@ -18,7 +18,7 @@ import {
 } from '../shared/business-profile.ts';
 import type { MemoryService } from './memory.ts';
 import { archive, locate, unsafe } from './memory-tree.ts';
-import { transaction } from './transaction.ts';
+import { afterCommit, transaction } from './transaction.ts';
 
 export type PhotoInfo = {
   id: string;
@@ -74,6 +74,9 @@ export function createBusinessProfile(options: {
 }) {
   const { pool, ownerId, memory } = options;
 
+  const within = <T>(client: PoolClient | undefined, write: (client: PoolClient) => Promise<T>) =>
+    client ? write(client) : transaction(write, pool);
+
   async function initialize() {
     await pool.query(`CREATE TABLE IF NOT EXISTS business_profiles (
       owner_id text PRIMARY KEY,
@@ -119,10 +122,11 @@ export function createBusinessProfile(options: {
     changes: Changes,
     by: 'owner' | 'agent',
     saveOptions: { expectedRevision: string | null; urls?: Partial<Record<FieldPath, string>> },
-  ) {
+    client?: PoolClient,
+  ): Promise<{ revision: string; memoryNote?: MemoryNoteOutcome }> {
     const parsed = businessChangesSchema.parse(changes);
     const revision = randomUUID();
-    await transaction(async (client) => {
+    await within(client, async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`business:${ownerId}`]);
       const { rows } = await client.query(
         'SELECT profile, sources, revision FROM business_profiles WHERE owner_id = $1',
@@ -154,8 +158,10 @@ export function createBusinessProfile(options: {
            SET profile = $2, sources = $3, revision = $4, updated_at = now()`,
         [ownerId, JSON.stringify(valid), JSON.stringify(sources), revision],
       );
-    }, pool);
-    return { revision, memoryNote: await restateNote() };
+    });
+    if (!client) return { revision, memoryNote: await restateNote() };
+    afterCommit(client, () => void restateNote());
+    return { revision };
   }
 
   async function restateNote(): Promise<MemoryNoteOutcome> {
@@ -183,6 +189,7 @@ export function createBusinessProfile(options: {
   async function addPhoto(
     bytes: Uint8Array,
     input: { caption?: string; by: 'owner' | 'agent'; sourceUrl?: string },
+    client?: PoolClient,
   ) {
     const mimeType = sniffImage(bytes);
     if (!mimeType)
@@ -197,7 +204,7 @@ export function createBusinessProfile(options: {
       );
     const caption = captionSchema.parse(input.caption ?? '');
     const id = randomUUID();
-    return transaction(async (client) => {
+    return within(client, async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`business:${ownerId}`]);
       const { rows: counts } = await client.query(
         'SELECT count(*)::int AS count, COALESCE(max(position), -1) + 1 AS next FROM business_photos WHERE owner_id = $1',
@@ -226,7 +233,7 @@ export function createBusinessProfile(options: {
         ],
       );
       return photoInfo(rows[0]);
-    }, pool);
+    });
   }
 
   async function photo(id: string) {

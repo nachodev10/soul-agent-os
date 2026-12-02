@@ -4,7 +4,7 @@ import { Chat } from './pages/chat';
 import { Usage } from './pages/usage';
 import { Vault } from './pages/vault';
 import { Apps } from './pages/apps';
-import { Business } from './pages/business';
+import { Business } from './pages/business-hub';
 import { Channels } from './pages/channels';
 import { Payment } from './pages/payment';
 import { Scheduled } from './pages/tasks';

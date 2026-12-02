@@ -1,6 +1,7 @@
 import { parseFragment, type DefaultTreeAdapterMap } from 'parse5';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { layoutSchema, widgetCatalog } from '../shared/business-dashboard.ts';
 import { shorten } from '../shared/text.ts';
 
 const apps: Record<string, string> = {
@@ -37,6 +38,7 @@ const nodActions: Array<[string, string]> = [
   ['NOD_vault_allow', 'Use a saved sign-in'],
   ['NOD_business_profile_update', 'Update the business profile'],
   ['NOD_business_profile_add_photo', 'Add a business photo'],
+  ['NOD_business_dashboard_update', 'Update the business dashboard'],
   ['NOD_limits_update', 'Change spending limits'],
   ['NOD_bug_report_send', 'Send a bug report to the Soul team'],
   ['NOD_model_select', 'Change the model'],
@@ -552,6 +554,12 @@ export function actionTarget(
       return typeof args.caption === 'string' && args.caption.trim()
         ? quoted(args.caption.trim())
         : 'photo';
+    if (action === 'NOD_business_dashboard_update')
+      return (
+        (layoutSchema.shape.widgets.safeParse(args.widgets).data ?? [])
+          .map(({ id, size }) => `${widgetCatalog[id].title}${size === 'wide' ? ' (wide)' : ''}`)
+          .join(', ') || 'no cards'
+      );
     if (action === 'NOD_limits_update')
       return [
         'monthlyUsd' in args && dollarsOrNone(args.monthlyUsd, 'monthly limit'),

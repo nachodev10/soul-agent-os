@@ -72,11 +72,27 @@ const features = [
     from: 'features/business-profile/shared.test.ts',
     to: 'tests/business-profile-shared.test.ts',
   },
+  { from: 'features/business-profile/dashboard-shared.ts', to: 'src/shared/business-dashboard.ts' },
+  {
+    from: 'features/business-profile/dashboard-shared.test.ts',
+    to: 'tests/business-dashboard-shared.test.ts',
+  },
+  { from: 'features/business-profile/dashboard-server.ts', to: 'src/server/business-dashboard.ts' },
+  {
+    from: 'features/business-profile/dashboard-server.test.ts',
+    to: 'tests/business-dashboard.test.ts',
+  },
   { from: 'features/business-profile/server.ts', to: 'src/server/business-profile.ts' },
   { from: 'features/business-profile/server.test.ts', to: 'tests/business-profile.test.ts' },
   { from: 'features/business-profile/page.tsx', to: 'src/web/pages/business.tsx' },
   { from: 'features/business-profile/page.css', to: 'src/web/pages/business.css' },
+  { from: 'features/business-profile/hub.tsx', to: 'src/web/pages/business-hub.tsx' },
+  { from: 'features/business-profile/hub.css', to: 'src/web/pages/business-hub.css' },
   { from: 'features/business-profile/agent.ts', to: 'src/server/business-profile-agent.ts' },
+  {
+    from: 'features/business-profile/dashboard-agent.ts',
+    to: 'src/server/business-dashboard-agent.ts',
+  },
   {
     from: 'features/business-profile/SKILL.md',
     to: 'src/runtime/skills/business-profile/SKILL.md',
