@@ -140,6 +140,7 @@ const parallelTools = new Set([
   'react_to_message',
 ]);
 const orderedTools = new Set([
+  'business',
   'apps',
   'files',
   'computer',

@@ -1,8 +1,19 @@
 export function applyBusinessProfileHooks(edit) {
-  const toolText =
-    '\\nbusiness_profile_get {} reads the business profile, its revision, sources and photos. business_profile_update {revision, changes:{path:value|null}, urls?:{path:url}} proposes changes to the revision you read; each path is section.field, such as identity.name or contact.phone; legal fields need the url of the page they came from. business_profile_add_photo {workspaceFile, caption?, sourceUrl?} adds a downloaded image. Never invent details; leave a field empty when no page states it.';
-  const dashboardToolText =
-    '\\nbusiness_dashboard_get {} reads the business dashboard layout, its revision and the catalog of cards with one line each. business_dashboard_update {revision, widgets:[{id, size:small|wide}]} proposes a new layout to the revision you read: cards in order, ids only from the catalog, each once, at most 7.';
+  const businessText =
+    "The owner's business profile and dashboard. Read before proposing a change, using the revision you read.\nbusiness_profile_get {} reads the profile, sources and photos. business_profile_update {revision, changes:{path:value|null}, urls?:{path:url}}: path is section.field, such as identity.name or contact.phone; legal fields need the url of the page they came from. business_profile_add_photo {workspaceFile, caption?, sourceUrl?} adds a downloaded image. Never invent details; leave a field empty when no page states it.\nbusiness_dashboard_get {} reads the layout and the catalog of cards. business_dashboard_update {revision, widgets:[{id, size:small|wide}]}: cards in order, catalog ids only, each once, at most 7.";
+  const businessActions =
+    "export const businessActions = [\n  'business_profile_get',\n  'business_profile_update',\n  'business_profile_add_photo',\n  'business_dashboard_get',\n  'business_dashboard_update',\n] as const;\n";
+  const businessTool = `  business: defineTool(
+    'business',
+    ${JSON.stringify(businessText)},
+    Type.Object({
+      action: literals(businessActions),
+      args: Type.Record(Type.String(), Type.Unknown()),
+    }),
+  ),
+`;
+  const businessBind =
+    '    bind(toolDefinitions.business, async (p) => confirm(await context.manage(p.action, p.args))),\n';
   const presentationTitles =
     "  ['NOD_business_profile_update', 'Update the business profile'],\n  ['NOD_business_profile_add_photo', 'Add a business photo'],\n";
   const presentationTarget = `    if (action === 'NOD_business_profile_update')
@@ -122,13 +133,25 @@ ${agentExecute}                      : businessAgent.execute(action, args, prove
   edit('src/runtime/tools.ts', [
     [
       "  'bug_report_send',\n] as const;\n",
-      "  'bug_report_send',\n  'business_profile_get',\n  'business_profile_update',\n  'business_profile_add_photo',\n  'business_dashboard_get',\n  'business_dashboard_update',\n] as const;\n",
-      "  'business_dashboard_get',\n",
+      `  'bug_report_send',\n] as const;\n\n${businessActions}`,
+      businessActions,
     ],
     [
-      'and only after they reply to send it.",\n',
-      `and only after they reply to send it.${toolText}${dashboardToolText}",\n`,
-      dashboardToolText,
+      "  task: defineTool(\n    'task',\n",
+      `${businessTool}  task: defineTool(\n    'task',\n`,
+      '  business: defineTool(\n',
+    ],
+    [
+      '    bind(toolDefinitions.task, async (p) => {\n',
+      `${businessBind}    bind(toolDefinitions.task, async (p) => {\n`,
+      businessBind,
+    ],
+  ]);
+  edit('src/runtime/index.ts', [
+    [
+      'const orderedTools = new Set([\n',
+      "const orderedTools = new Set([\n  'business',\n",
+      "const orderedTools = new Set([\n  'business',\n",
     ],
   ]);
   edit('src/server/action-presentation.ts', [
