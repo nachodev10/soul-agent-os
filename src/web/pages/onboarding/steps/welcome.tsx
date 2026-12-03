@@ -12,23 +12,23 @@ function differentiators(local: boolean) {
   return [
     {
       icon: MousePointerClick,
-      title: 'Gets tasks done',
-      text: 'Soul uses your apps and its own browser to complete tasks.',
+      title: 'Completa tareas',
+      text: 'Soul usa tus apps y su propio navegador para completar tareas.',
     },
     {
       icon: Sparkles,
-      title: 'Works proactively',
-      text: `Turn on automatic preparation in ${appPages['/settings/notifications']} to get useful work from app changes, within a monthly allowance.`,
+      title: 'Trabaja por iniciativa propia',
+      text: `Activa la preparación automática en ${appPages['/settings/notifications']} para recibir trabajo útil a partir de cambios en tus apps, dentro de un límite mensual.`,
     },
     {
       icon: LockKeyhole,
-      title: `Runs on your ${local ? 'computer' : 'server'}`,
-      text: 'Soul works in a private workspace. Sign in with your AI provider or use your own key.',
+      title: `Corre en tu ${local ? 'computador' : 'servidor'}`,
+      text: 'Soul trabaja en un espacio privado. Inicia sesión con tu proveedor de IA o usa tu propia clave.',
     },
     {
       icon: ShieldCheck,
-      title: 'Keeps you in control',
-      text: 'Soul asks you before taking potentially dangerous actions.',
+      title: 'Tú tienes el control',
+      text: 'Soul te pregunta antes de hacer algo que podría ser riesgoso.',
     },
   ];
 }
@@ -37,7 +37,7 @@ export function Welcome({
   onNext,
   usageShared,
   traces,
-  actionLabel = 'Get started',
+  actionLabel = 'Comenzar',
   local = desktopRuntimeAvailable() ||
     ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname),
   note = true,
@@ -58,9 +58,13 @@ export function Welcome({
       <div className="ob-welcome-content">
         <h1 className="ob-welcome-wordmark" aria-label="Soul">
           <NodGlyph size={48} mode="bounce" className="ob-welcome-mark" />
-          <span aria-hidden="true"><span className="soul-wordmark">soul<em>agent os</em></span></span>
+          <span aria-hidden="true">
+            <span className="soul-wordmark">
+              soul<em>agent os</em>
+            </span>
+          </span>
         </h1>
-        <p className="ob-welcome-copy">An assistant that takes work off your plate.</p>
+        <p className="ob-welcome-copy">Un asistente que te quita trabajo de encima.</p>
         <ul className="ob-welcome-points">
           {differentiators(local).map(({ icon: Icon, title, text }, index) => (
             <li
@@ -80,7 +84,7 @@ export function Welcome({
         </ul>
         {usageShared && (
           <p className="ob-welcome-usage">
-            Please keep usage data on so the Soul team can see where I get stuck.
+            Mantén activos los datos de uso para que el equipo de Soul vea dónde me trabo.
             <br />
             <DataSharing className="ob-link" usage traces={traces?.enabled} />
           </p>
@@ -95,14 +99,14 @@ export function Welcome({
 export function WelcomeNote() {
   return (
     <p className="ob-welcome-note">
-      This is a preview version of Soul Agent OS
+      Esta es una versión preliminar de Soul Agent OS
       <br />
       <a className="ob-link" href={legalLinks.terms} target="_blank" rel="noreferrer">
-        Terms of Use
+        Términos de uso
       </a>
       {' · '}
       <a className="ob-link" href={legalLinks.privacy} target="_blank" rel="noreferrer">
-        Privacy policy
+        Política de privacidad
       </a>
     </p>
   );

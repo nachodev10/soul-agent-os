@@ -1309,7 +1309,10 @@ test(
               const fallback = delivered[0].content.text as string;
               for (const line of answer.replaceAll('**', '').split('\n'))
                 assert.ok(fallback.includes(line));
-              assert.equal(delivered[1].content.text, `The file ${file.name} is available in Soul.`);
+              assert.equal(
+                delivered[1].content.text,
+                `The file ${file.name} is available in Soul.`,
+              );
               assert.ok(delivered.every((message) => !message.content.image));
               assert.deepEqual(
                 result.ids,
@@ -4911,8 +4914,8 @@ test('channel presentation isolates private links from the model and rejects uns
     /Reconnect \(Settings > Models\): https:\/\/nod\.n8n\.io\/docs\/open\/#\/settings\/models/,
   );
   assert.doesNotMatch(modelsLink, /localhost|127\.0\.0\.1|nod:\/\//);
-  const informationLink = await channelReply('See [Usage](/usage).', { threadId: 'owned-thread' });
-  assert.match(informationLink, /Usage: https:\/\/nod\.n8n\.io\/docs\/open\/#\/usage/);
+  const informationLink = await channelReply('See [Uso](/usage).', { threadId: 'owned-thread' });
+  assert.match(informationLink, /Uso: https:\/\/nod\.n8n\.io\/docs\/open\/#\/usage/);
   const prepared = `/prepared/${randomUUID()}`;
   const resultLink = await channelReply(`See [Contract \\[reply\\]](${prepared}).`, {
     threadId: 'owned-thread',

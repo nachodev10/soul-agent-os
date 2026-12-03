@@ -4,20 +4,21 @@ export function applyBusinessProfileHooks(edit) {
   const dashboardToolText =
     '\\nbusiness_dashboard_get {} reads the business dashboard layout, its revision and the catalog of cards with one line each. business_dashboard_update {revision, widgets:[{id, size:small|wide}]} proposes a new layout to the revision you read: cards in order, ids only from the catalog, each once, at most 7.';
   const presentationTitles =
-    "  ['NOD_business_profile_update', 'Update the business profile'],\n  ['NOD_business_profile_add_photo', 'Add a business photo'],\n";
+    "  ['NOD_business_profile_update', 'Actualizar el perfil del negocio'],\n  ['NOD_business_profile_add_photo', 'Añadir una foto del negocio'],\n";
   const presentationTarget = `    if (action === 'NOD_business_profile_update')
       return Object.keys((args.changes ?? {}) as Record<string, unknown>).join(', ');
     if (action === 'NOD_business_profile_add_photo')
       return typeof args.caption === 'string' && args.caption.trim()
         ? quoted(args.caption.trim())
-        : 'photo';
+        : 'foto';
 `;
-  const dashboardTitle = "  ['NOD_business_dashboard_update', 'Update the business dashboard'],\n";
+  const dashboardTitle =
+    "  ['NOD_business_dashboard_update', 'Actualizar el panel del negocio'],\n";
   const dashboardTarget = `    if (action === 'NOD_business_dashboard_update')
       return (
         (layoutSchema.shape.widgets.safeParse(args.widgets).data ?? [])
-          .map(({ id, size }) => \`\${widgetCatalog[id].title}\${size === 'wide' ? ' (wide)' : ''}\`)
-          .join(', ') || 'no cards'
+          .map(({ id, size }) => \`\${widgetCatalog[id].title}\${size === 'wide' ? ' (ancha)' : ''}\`)
+          .join(', ') || 'sin tarjetas'
       );
 `;
   const presentationImport =
@@ -246,12 +247,12 @@ ${agentExecute}                      : businessAgent.execute(action, args, prove
       settingsActions,
     ],
   ]);
-  const businessPage = '  "/business": "Business",\n';
+  const businessPage = '  "/business": "Negocio",\n';
   edit('src/shared/app-pages.json', [
     ['  "/": "Chat",\n', `  "/": "Chat",\n${businessPage}`, businessPage],
   ]);
   const navigationImport = "import { Building2 } from 'lucide-react';";
-  const businessItem = "  { path: '/business', label: 'Business', key: '2', icon: Building2 },";
+  const businessItem = "  { path: '/business', label: 'Negocio', key: '2', icon: Building2 },";
   edit('src/web/lib/navigation.ts', [
     [
       /^(import \{[^}]*\} from '\.\.\/components\/icons';\n)/,

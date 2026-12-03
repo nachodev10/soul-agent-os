@@ -63,10 +63,55 @@ export function ApprovalFields({
       </dl>
       {body && <div className="action-card-content">{body}</div>}
       {bodyCut && (
-        <p className="action-card-cut">Only the start is shown. The rest is included too.</p>
+        <p className="action-card-cut">Solo se muestra el inicio. El resto también se incluye.</p>
       )}
     </>
   );
+}
+
+const spanishVerbs: Record<string, string> = {
+  Accept: 'Aceptar',
+  Add: 'Añadir',
+  Approve: 'Aprobar',
+  Archive: 'Archivar',
+  Book: 'Reservar',
+  Buy: 'Comprar',
+  Cancel: 'Cancelar',
+  Change: 'Cambiar',
+  Comment: 'Comentar',
+  Continue: 'Continuar',
+  Create: 'Crear',
+  Decline: 'Rechazar',
+  Delete: 'Eliminar',
+  Download: 'Descargar',
+  Edit: 'Editar',
+  Forward: 'Reenviar',
+  Invite: 'Invitar',
+  Mark: 'Marcar',
+  Merge: 'Fusionar',
+  Move: 'Mover',
+  Open: 'Abrir',
+  Order: 'Pedir',
+  Pause: 'Pausar',
+  Pay: 'Pagar',
+  Post: 'Publicar',
+  Publish: 'Publicar',
+  Remove: 'Quitar',
+  Reply: 'Responder',
+  Run: 'Ejecutar',
+  Save: 'Guardar',
+  Schedule: 'Programar',
+  Send: 'Enviar',
+  Share: 'Compartir',
+  Submit: 'Enviar',
+  Trash: 'Eliminar',
+  Update: 'Actualizar',
+  Upload: 'Subir',
+  Use: 'Usar',
+};
+
+function spanishVerb(verb: string) {
+  return Object.hasOwn(spanishVerbs, verb) ? spanishVerbs[verb]! : verb;
 }
 
 type Answer = (approved: boolean, label: string) => Promise<boolean | 'unavailable'>;
@@ -103,9 +148,9 @@ function useApproval(approval: MessageApproval, disabled: boolean, onAnswer?: An
       )
         message.focus({ preventScroll: true });
       if (!mounted.current) return;
-      if (sent === 'unavailable') setError('This can no longer be answered here.');
+      if (sent === 'unavailable') setError('Esto ya no se puede responder aquí.');
       else if (sent) setAnswered(approved ? 'working' : 'declined');
-      else setError('Your answer could not be sent. Try again.');
+      else setError('No se pudo enviar tu respuesta. Inténtalo de nuevo.');
     } catch (cause) {
       if (mounted.current) setError(errorMessage(cause));
     } finally {
@@ -136,17 +181,17 @@ function ApprovalStatus({
       {state === 'declined' && <X size={16} aria-hidden="true" />}
       {state === 'working'
         ? sends
-          ? 'Sending…'
-          : 'Working…'
+          ? 'Enviando…'
+          : 'Trabajando…'
         : state === 'done'
           ? sends
-            ? 'Sent'
-            : 'Done'
+            ? 'Enviado'
+            : 'Hecho'
           : state === 'declined'
-            ? 'Cancelled'
+            ? 'Cancelado'
             : notRun
-              ? 'Not run'
-              : 'Expired'}
+              ? 'No se ejecutó'
+              : 'Vencido'}
     </span>
   );
 }
@@ -156,11 +201,11 @@ function UncertainNote({ app }: { app: string }) {
     <div className="action-card-note" role="status">
       <p className="action-card-note-title">
         <AlertCircle size={16} aria-hidden="true" />
-        May have run
+        Puede que se haya ejecutado
       </p>
       <p>
-        {app || 'The app'} didn’t confirm it, and Soul won’t retry it. Check {app || 'the app'}{' '}
-        before trying again.
+        {app || 'La app'} no lo confirmó y Soul no lo reintentará. Revisa {app || 'la app'} antes de
+        volver a intentarlo.
       </p>
     </div>
   );
@@ -176,7 +221,7 @@ interface ApprovalProps {
 }
 
 function declineLabel(approval: MessageApproval) {
-  return approval.decline ?? (/^cancel\b/i.test(approval.title) ? 'No' : 'Cancel');
+  return approval.decline ?? (/^cancel\b/i.test(approval.title) ? 'No' : 'Cancelar');
 }
 
 export function ApprovalChoiceCard({
@@ -194,7 +239,7 @@ export function ApprovalChoiceCard({
   const [stopError, setStopError] = useState('');
   const task = Boolean(onStopTask);
   const rows = task
-    ? [approval.title, 'Skip this step', 'Stop the task']
+    ? [approval.title, 'Omitir este paso', 'Detener la tarea']
     : [approval.title, declineLabel(approval)];
   const ended =
     task &&
@@ -241,22 +286,22 @@ export function ApprovalChoiceCard({
               }}
             >
               <ChoiceBadge index={index} />
-              <ChoiceCopy label={stopping && index === 2 ? 'Stopping…' : label} />
+              <ChoiceCopy label={stopping && index === 2 ? 'Deteniendo…' : label} />
             </button>
           ))}
         </div>
       ) : (
-        <div className="choice-card-list" role="group" aria-label="Your answer">
+        <div className="choice-card-list" role="group" aria-label="Tu respuesta">
           <div className="choice-card-row choice-card-chosen">
             {(ended || state !== 'expired') && <ChoiceBadge index={chosen} on />}
             <ChoiceCopy
               label={
                 ended
-                  ? 'Task stopped'
+                  ? 'Tarea detenida'
                   : state === 'expired'
                     ? approval.failure
-                      ? 'Not run'
-                      : 'Expired'
+                      ? 'No se ejecutó'
+                      : 'Vencido'
                     : rows[chosen]!
               }
             />
@@ -293,6 +338,7 @@ export function ApprovalChoiceCard({
 export function ApprovalCard({ approval, disabled = false, onAnswer, children }: ApprovalProps) {
   const { state, locked, error, answer } = useApproval(approval, disabled, onAnswer);
   const verb = approval.title.split(' ')[0] || 'Approve';
+  const verbLabel = spanishVerb(verb);
   const refusal = declineLabel(approval);
   return (
     <ActionCard
@@ -318,11 +364,13 @@ export function ApprovalCard({ approval, disabled = false, onAnswer, children }:
             </Button>
             <Button
               type="button"
-              variant={/^(delete|remove|trash)\b/i.test(verb) ? 'destructive' : 'default'}
+              variant={
+                /^(delete|remove|trash|eliminar|quitar)\b/i.test(verb) ? 'destructive' : 'default'
+              }
               aria-disabled={locked}
-              onClick={() => void answer(true, verb)}
+              onClick={() => void answer(true, verbLabel)}
             >
-              {verb}
+              {verbLabel}
             </Button>
           </div>
         ) : state === 'uncertain' ? (
@@ -331,7 +379,7 @@ export function ApprovalCard({ approval, disabled = false, onAnswer, children }:
           <div className="action-card-footer">
             <ApprovalStatus
               state={state}
-              sends={verb === 'Send'}
+              sends={verb === 'Send' || verb === 'Enviar'}
               notRun={Boolean(approval.failure)}
             />
           </div>
@@ -350,7 +398,7 @@ export function ApprovalCard({ approval, disabled = false, onAnswer, children }:
 
 export function CodeRequestCard() {
   return (
-    <ActionCard label="Waiting for a security code" title="Card security code">
+    <ActionCard label="Esperando un código de seguridad" title="Código de seguridad de la tarjeta">
       <div className="code-card-slots" aria-hidden="true">
         {Array.from({ length: 3 }, (_, index) => (
           <span key={index} />
@@ -358,7 +406,7 @@ export function CodeRequestCard() {
       </div>
       <p className="code-card-hint">
         <ArrowDown size={16} aria-hidden="true" />
-        Send the 3- or 4-digit code from your card by itself in the message box.
+        Envía solo el código de 3 o 4 dígitos de tu tarjeta en el cuadro de mensaje.
       </p>
     </ActionCard>
   );

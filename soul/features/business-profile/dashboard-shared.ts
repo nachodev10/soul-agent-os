@@ -13,18 +13,21 @@ export const widgetIds = [
 export type WidgetId = (typeof widgetIds)[number];
 
 export const widgetCatalog: Record<WidgetId, { title: string; description: string }> = {
-  pending_approvals: { title: 'Approvals', description: 'Actions waiting for your approval' },
+  pending_approvals: { title: 'Aprobaciones', description: 'Acciones que esperan tu aprobación' },
   profile_completeness: {
-    title: 'Profile',
-    description: 'How much of your business profile is filled in',
+    title: 'Perfil',
+    description: 'Cuánto del perfil de tu negocio está completo',
   },
-  open_tasks: { title: 'Tasks', description: 'Open tasks and the ones that need you' },
-  upcoming_schedules: { title: 'Schedules', description: 'Active schedules and the next run' },
-  month_spend: { title: 'Spending this month', description: 'What Soul has spent this month' },
-  recent_activity: { title: 'Recent activity', description: 'The latest things Soul did' },
+  open_tasks: { title: 'Tareas', description: 'Tareas abiertas y las que te necesitan' },
+  upcoming_schedules: {
+    title: 'Programadas',
+    description: 'Tareas programadas activas y la próxima ejecución',
+  },
+  month_spend: { title: 'Gasto del mes', description: 'Lo que Soul ha gastado este mes' },
+  recent_activity: { title: 'Actividad reciente', description: 'Lo último que hizo Soul' },
   business_card: {
-    title: 'Your business',
-    description: 'Your business name, industry, address and hours',
+    title: 'Tu negocio',
+    description: 'Nombre, rubro, dirección y horarios de tu negocio',
   },
 };
 

@@ -10,20 +10,20 @@ export function Privacy({ arrived, onNext, onBack, nextLabel, traces, usageShare
   const items = [
     ...(traces
       ? [
-          <Bubble>Will you help the Soul team make me better?</Bubble>,
+          <Bubble>¿Me ayudas a que el equipo de Soul me mejore?</Bubble>,
           <Bubble>
-            I can send our conversations, including what I read and do, to the Soul team at n8n so
-            they can see where I go wrong. I remove the personal details I can recognize first. Kept
-            14 days, never used to train AI.
+            Puedo enviar nuestras conversaciones, incluido lo que leo y hago, al equipo de Soul en
+            n8n para que vean dónde me equivoco. Antes quito los datos personales que reconozco. Se
+            guardan 14 días y nunca se usan para entrenar IA.
           </Bubble>,
         ]
       : []),
     ...(usageShared
       ? [
           <Bubble>
-            {traces ? 'I also share' : 'I share'} basic usage data, including your About you choices
-            and the screens you open, but never your messages or screen recordings. You can turn it
-            off in Settings.
+            {traces ? 'También comparto' : 'Comparto'} datos básicos de uso, incluidas tus
+            respuestas de Sobre ti y las pantallas que abres, pero nunca tus mensajes ni grabaciones
+            de pantalla. Puedes desactivarlo en Ajustes.
           </Bubble>,
         ]
       : []),
@@ -68,18 +68,18 @@ export function Privacy({ arrived, onNext, onBack, nextLabel, traces, usageShare
               aria-busy={saving === false}
               onClick={() => void choose(false)}
             >
-              Not now
+              Ahora no
             </Button>
             <Button
               disabled={saving !== null}
               aria-busy={saving === true}
               onClick={() => void choose(true)}
             >
-              Share traces
+              Compartir registros
             </Button>
           </>
         ) : (
-          <Button onClick={onNext}>{nextLabel ?? 'Continue'}</Button>
+          <Button onClick={onNext}>{nextLabel ?? 'Continuar'}</Button>
         )}
         {error && (
           <p className="ob-choices-error" role="alert" data-analytics-private>

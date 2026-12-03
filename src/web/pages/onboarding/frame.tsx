@@ -5,13 +5,13 @@ import { NodGlyph } from '../../components/motion';
 import { Button } from '../../components/ui';
 
 const stepNames: Record<OnboardingStep, string> = {
-  welcome: 'Welcome to Soul',
-  about: 'About you',
-  email: 'Connect your email',
-  brain: 'Connect an AI provider',
-  notifications: 'Notifications',
-  privacy: 'Help improve Soul',
-  join: 'Stay up to date',
+  welcome: 'Te damos la bienvenida a Soul',
+  about: 'Sobre ti',
+  email: 'Conecta tu correo',
+  brain: 'Conecta un proveedor de IA',
+  notifications: 'Notificaciones',
+  privacy: 'Ayuda a mejorar Soul',
+  join: 'Mantente al día',
 };
 
 export function OnboardingFrame({
@@ -43,7 +43,7 @@ export function OnboardingFrame({
           <div
             className="ob-dots"
             role="img"
-            aria-label={`Step ${index + 1} of ${progressSteps.length}`}
+            aria-label={`Paso ${index + 1} de ${progressSteps.length}`}
           >
             {progressSteps.map((dot, at) => (
               <span
@@ -60,10 +60,10 @@ export function OnboardingFrame({
                 size="sm"
                 className="ob-feedback"
                 onClick={onFeedback}
-                aria-label="Report bug"
+                aria-label="Reportar un error"
               >
                 <Bug size={16} aria-hidden="true" />
-                <span className="ob-header-label">Report bug</span>
+                <span className="ob-header-label">Reportar un error</span>
               </Button>
             )}
           </div>

@@ -11,6 +11,7 @@ import {
 import { join, dirname, extname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyBusinessProfileHooks } from './features/business-profile/hooks.mjs';
+import { applySpanish } from './features/spanish/hooks.mjs';
 
 const soul = dirname(fileURLToPath(import.meta.url));
 const root = dirname(soul);
@@ -132,7 +133,7 @@ edit('src/web/pages/onboarding/steps/welcome.tsx', [
   ],
   [
     'This is a preview version of Nod, developed by n8n',
-    `This is a preview version of ${brand.name}`,
+    `Esta es una versión preliminar de ${brand.name}`,
   ],
 ]);
 edit('desktop/main/main.mjs', [
@@ -249,6 +250,14 @@ for (const name of readdirSync(join(root, '.github/workflows'))) {
 copy('README.md', 'README.md');
 copy('MODIFICATIONS.md', 'MODIFICATIONS.md');
 applyBusinessProfileHooks(edit);
+const spanishMisses = applySpanish({ read, write, exists: (path) => existsSync(join(root, path)) });
+
+if (spanishMisses.length) {
+  console.warn(
+    'Traducción al español: estos textos ya no coinciden con upstream y quedan en inglés:',
+  );
+  for (const miss of spanishMisses) console.warn(`  - ${miss}`);
+}
 
 if (misses.length) {
   console.error('Soul branding: these hooks no longer match upstream and need a look:');

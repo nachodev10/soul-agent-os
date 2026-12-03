@@ -45,23 +45,43 @@ type Snapshot = {
 type Draft = Record<FieldPath, string>;
 
 const cards: { section: Section; title: string }[] = [
-  { section: 'identity', title: 'Business' },
-  { section: 'legal', title: 'Legal' },
-  { section: 'location', title: 'Location' },
-  { section: 'contact', title: 'Contact' },
-  { section: 'operations', title: 'Hours & policies' },
+  { section: 'identity', title: 'Negocio' },
+  { section: 'legal', title: 'Datos legales' },
+  { section: 'location', title: 'Ubicación' },
+  { section: 'contact', title: 'Contacto' },
+  { section: 'operations', title: 'Horarios y políticas' },
 ];
 
 const labels: Record<string, string> = {
-  taxId: 'Tax ID',
-  mapsUrl: 'Google Maps link',
+  name: 'Nombre',
+  industry: 'Rubro',
+  description: 'Descripción',
+  legalName: 'Razón social',
+  taxId: 'Identificación fiscal',
+  legalRepresentative: 'Representante legal',
+  registeredAddress: 'Domicilio legal',
+  address: 'Dirección',
+  city: 'Ciudad',
+  region: 'Región',
+  postalCode: 'Código postal',
+  country: 'País',
+  mapsUrl: 'Enlace de Google Maps',
+  phone: 'Teléfono',
+  email: 'Correo',
+  website: 'Sitio web',
   whatsapp: 'WhatsApp',
+  instagram: 'Instagram',
+  facebook: 'Facebook',
+  hours: 'Horarios',
+  policies: 'Políticas',
+  tone: 'Tono',
+  services: 'Servicios',
 };
 
 const askText =
-  'Inspect my business online and fill in the business profile. Tell me where each detail came from.';
+  'Revisa mi negocio en internet y completa el perfil del negocio. Dime de dónde salió cada dato.';
 
-const staleText = 'Someone changed this profile. Reload to see the latest version.';
+const staleText = 'Alguien cambió este perfil. Recarga para ver la versión más reciente.';
 
 function label(key: string) {
   if (labels[key]) return labels[key];
@@ -114,17 +134,17 @@ function PhotoImage({ photo }: { photo: Photo }) {
     };
   }, [photo.id, photo.mimeType]);
   if (failed) return <span className="business-photo-missing">{failed}</span>;
-  if (!url) return <span className="business-photo-missing">Loading…</span>;
+  if (!url) return <span className="business-photo-missing">Cargando…</span>;
   return <img src={url} alt={photo.caption} decoding="async" />;
 }
 
 function SourceNote({ source }: { source?: FieldSource }) {
   if (!source || source.by !== 'agent') return null;
   const host = source.url ? sourceHost(source.url) : null;
-  if (!source.url || !host) return <span className="field-hint">Added by Soul</span>;
+  if (!source.url || !host) return <span className="field-hint">Añadido por Soul</span>;
   return (
     <span className="field-hint">
-      Added by Soul from{' '}
+      Añadido por Soul desde{' '}
       <a href={source.url} target="_blank" rel="noopener noreferrer">
         {host}
       </a>
@@ -291,21 +311,21 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
     <div className="business-profile">
       <div className="business-profile-actions secondary-heading-actions">
         <Button type="button" variant="outline" onClick={() => requestExit(() => onAsk(askText))}>
-          Ask Soul to fill it in
+          Pedir a Soul que lo complete
         </Button>
         <Button
           type="button"
           disabled={!changed.length || saving || stale}
           onClick={() => void save()}
         >
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? 'Guardando…' : 'Guardar'}
         </Button>
       </div>
       {stale && (
         <Notice>
           {staleText}{' '}
           <Button type="button" variant="outline" size="sm" onClick={() => void reload()}>
-            Reload
+            Recargar
           </Button>
         </Notice>
       )}
@@ -314,7 +334,7 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
         <>
           <Notice>{loadError}</Notice>
           <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
-            Retry
+            Reintentar
           </Button>
         </>
       )}
@@ -348,8 +368,8 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
               })}
             </section>
           ))}
-          <section className="business-card" aria-label="Photos">
-            <h2>Photos</h2>
+          <section className="business-card" aria-label="Fotos">
+            <h2>Fotos</h2>
             {data.photos.length > 0 && (
               <ul className="business-photos">
                 {data.photos.map((photo) => (
@@ -360,10 +380,10 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
                       variant="outline"
                       size="sm"
                       disabled={removing === photo.id}
-                      aria-label={`Remove ${photo.caption || 'photo'}`}
+                      aria-label={`Quitar ${photo.caption || 'foto'}`}
                       onClick={() => void removePhoto(photo.id)}
                     >
-                      Remove
+                      Quitar
                     </Button>
                   </li>
                 ))}
@@ -388,7 +408,7 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
                 disabled={uploading}
                 onClick={() => picker.current?.click()}
               >
-                {uploading ? 'Adding…' : 'Add photo'}
+                {uploading ? 'Añadiendo…' : 'Añadir foto'}
               </Button>
             </div>
           </section>
@@ -401,20 +421,20 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
         }}
       >
         <DialogContent>
-          <DialogTitle>Save your changes?</DialogTitle>
+          <DialogTitle>¿Guardar los cambios?</DialogTitle>
           <DialogDescription>
-            Your edits to the business profile haven’t been saved yet.
+            Tus cambios al perfil del negocio aún no se guardaron.
           </DialogDescription>
           {error && <Notice>{error}</Notice>}
           <div className="dialog-actions">
             <Button variant="ghost" disabled={saving} onClick={() => setLeaving(null)}>
-              Keep editing
+              Seguir editando
             </Button>
             <Button variant="secondary" disabled={saving} onClick={discardAndLeave}>
-              Discard
+              Descartar
             </Button>
             <Button disabled={saving} onClick={() => void saveAndLeave()}>
-              {saving ? 'Saving…' : 'Save and continue'}
+              {saving ? 'Guardando…' : 'Guardar y continuar'}
             </Button>
           </div>
         </DialogContent>

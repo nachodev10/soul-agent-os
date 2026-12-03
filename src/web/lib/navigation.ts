@@ -3,12 +3,12 @@ import { Building2 } from 'lucide-react';
 
 export const sidebarItems = [
   { path: '/', label: 'Chat', key: '1', icon: MessageCircle },
-  { path: '/business', label: 'Business', key: '2', icon: Building2 },
-  { path: '/tasks', label: 'Scheduled', key: '3', icon: CalendarClock },
+  { path: '/business', label: 'Negocio', key: '2', icon: Building2 },
+  { path: '/tasks', label: 'Programadas', key: '3', icon: CalendarClock },
   { path: '/apps', label: 'Apps', key: '4', icon: Blocks },
-  { path: '/channels', label: 'Channels', key: '5', icon: Send },
-  { path: '/usage', label: 'Usage', key: '6', icon: Gauge },
-  { path: '/vault', label: 'Vault', key: '7', icon: Vault },
+  { path: '/channels', label: 'Canales', key: '5', icon: Send },
+  { path: '/usage', label: 'Uso', key: '6', icon: Gauge },
+  { path: '/vault', label: 'Bóveda', key: '7', icon: Vault },
 ] as const;
 
 type NavigationGuard = (path: string, proceed: () => void) => boolean;

@@ -317,13 +317,13 @@ export function Onboarding({
     retry();
   }
 
-  if (finishing && !completionFailed) return <SetupProgress title="Getting ready…" />;
+  if (finishing && !completionFailed) return <SetupProgress title="Preparando todo…" />;
 
   if (finishing) {
     return (
       <SetupProgress
-        title="Setup needs another try."
-        description="Your progress is saved."
+        title="La configuración necesita otro intento."
+        description="Tu progreso está guardado."
         error={error}
       >
         {missing ? (
@@ -337,11 +337,11 @@ export function Onboarding({
               setPosition({ step: missing, arrived: 'back' });
             }}
           >
-            {missing === 'brain' ? 'Connect an AI provider' : 'Connect Gmail'}
+            {missing === 'brain' ? 'Conecta un proveedor de IA' : 'Conecta Gmail'}
           </Button>
         ) : (
           <Button variant="outline" onClick={retry}>
-            Try again
+            Intentar de nuevo
           </Button>
         )}
       </SetupProgress>
@@ -362,7 +362,7 @@ export function Onboarding({
           onNext={next}
           onBack={() => void go(-1)}
           onSkip={skipped}
-          nextLabel={!desktop && step === 'join' ? 'Start chatting' : undefined}
+          nextLabel={!desktop && step === 'join' ? 'Empezar a conversar' : undefined}
           usageShared={usageShared}
           updatesEmail={updatesEmail}
           traces={

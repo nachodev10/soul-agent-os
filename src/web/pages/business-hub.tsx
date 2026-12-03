@@ -24,7 +24,7 @@ import './business-hub.css';
 type Tab = 'overview' | 'profile';
 
 const arrangeText =
-  'Propose a layout for my business dashboard that fits my business profile, using your dashboard tools, and explain why you chose it.';
+  'Propón un orden para el panel de mi negocio que se ajuste al perfil del negocio, usando tus herramientas del panel, y explica por qué lo elegiste.';
 
 function plural(count: number, one: string, many: string) {
   return `${count} ${count === 1 ? one : many}`;
@@ -57,20 +57,17 @@ function WidgetBody({
   switch (id) {
     case 'pending_approvals': {
       const { pending } = data as WidgetData['pending_approvals'];
-      if (!pending) return <Empty>Nothing waiting for you</Empty>;
-      return <Figure value={pending} label="waiting for your approval" />;
+      if (!pending) return <Empty>Nada pendiente para ti</Empty>;
+      return <Figure value={pending} label="esperando tu aprobación" />;
     }
     case 'profile_completeness': {
       const { filled, total, photos } = data as WidgetData['profile_completeness'];
       return (
         <>
-          <Figure
-            value={`${filled} of ${total} fields`}
-            label={plural(photos, 'photo', 'photos')}
-          />
+          <Figure value={`${filled} de ${total} campos`} label={plural(photos, 'foto', 'fotos')} />
           <div>
             <Button type="button" variant="outline" size="sm" onClick={onProfile}>
-              {filled === total ? 'View profile' : 'Complete profile'}
+              {filled === total ? 'Ver perfil' : 'Completar perfil'}
             </Button>
           </div>
         </>
@@ -78,20 +75,20 @@ function WidgetBody({
     }
     case 'open_tasks': {
       const { open, waiting, doneLast7Days } = data as WidgetData['open_tasks'];
-      const done = doneLast7Days ? `${doneLast7Days} done this week` : null;
+      const done = doneLast7Days ? `${doneLast7Days} hechas esta semana` : null;
       if (!open)
         return (
           <>
-            <Empty>No open tasks. Ask Soul in chat to take something on.</Empty>
+            <Empty>No hay tareas abiertas. Pídele a Soul en el chat que se encargue de algo.</Empty>
             {done && <p className="business-widget-note">{done}</p>}
           </>
         );
       return (
         <>
-          <Figure value={open} label="open" />
+          <Figure value={open} label="abiertas" />
           <p className="business-widget-note">
-            {[waiting ? `${waiting} need you` : null, done].filter(Boolean).join(' · ') ||
-              'Soul is on it'}
+            {[waiting ? `${waiting} te necesitan` : null, done].filter(Boolean).join(' · ') ||
+              'Soul se está encargando'}
           </p>
         </>
       );
@@ -99,12 +96,18 @@ function WidgetBody({
     case 'upcoming_schedules': {
       const { active, next } = data as WidgetData['upcoming_schedules'];
       if (!active)
-        return <Empty>No schedules yet. Ask Soul in chat or add one in Scheduled.</Empty>;
+        return (
+          <Empty>
+            Aún no hay tareas programadas. Pídeselo a Soul en el chat o añade una en Programadas.
+          </Empty>
+        );
       return (
         <>
-          <Figure value={active} label="active" />
+          <Figure value={active} label="activas" />
           <p className="business-widget-note">
-            {next ? `Next: ${next.title}, ${formatDateTime(next.at, format)}` : 'No runs coming up'}
+            {next
+              ? `Próxima: ${next.title}, ${formatDateTime(next.at, format)}`
+              : 'No hay ejecuciones próximas'}
           </p>
         </>
       );
@@ -114,13 +117,14 @@ function WidgetBody({
       return (
         <Figure
           value={money(monthUsd)}
-          label={limitUsd === null ? undefined : `of ${money(limitUsd)} limit`}
+          label={limitUsd === null ? undefined : `de un límite de ${money(limitUsd)}`}
         />
       );
     }
     case 'recent_activity': {
       const { items } = data as WidgetData['recent_activity'];
-      if (!items.length) return <Empty>No activity yet. What Soul does will show up here.</Empty>;
+      if (!items.length)
+        return <Empty>Aún no hay actividad. Lo que haga Soul aparecerá aquí.</Empty>;
       return (
         <ul className="business-activity">
           {items.map((item, index) => (
@@ -140,10 +144,10 @@ function WidgetBody({
       if (!card.name && !lines.length)
         return (
           <>
-            <Empty>No details yet. Add them in Profile.</Empty>
+            <Empty>Aún no hay datos. Añádelos en Perfil.</Empty>
             <div>
               <Button type="button" variant="outline" size="sm" onClick={onProfile}>
-                Open profile
+                Abrir perfil
               </Button>
             </div>
           </>
@@ -163,17 +167,17 @@ function WidgetBody({
 function Attention({ items, onProfile }: { items: AttentionItem[]; onProfile(): void }) {
   if (!items.length) return null;
   return (
-    <ul className="business-attention" aria-label="Needs your attention">
+    <ul className="business-attention" aria-label="Requiere tu atención">
       {items.map((item) =>
         item.kind === 'approvals' ? (
           <li key={item.kind}>
-            {plural(item.count, 'action is', 'actions are')} waiting for your approval.
+            {plural(item.count, 'acción espera', 'acciones esperan')} tu aprobación.
           </li>
         ) : (
           <li key={item.kind}>
-            <span>Your business profile is mostly empty.</span>
+            <span>El perfil de tu negocio está casi vacío.</span>
             <Button type="button" variant="outline" size="sm" onClick={onProfile}>
-              Complete profile
+              Completar perfil
             </Button>
           </li>
         ),
@@ -187,7 +191,7 @@ function RetryNotice({ error, onRetry }: { error: string; onRetry(): void }) {
     <Notice>
       {error}{' '}
       <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-        Try again
+        Intentar de nuevo
       </Button>
     </Notice>
   );
@@ -301,7 +305,7 @@ function Overview({
     const edge = by < 0 ? target === 0 : target === draft.length - 1;
     const control = edge ? back : forward;
     focusNext.current = controlSelector(widget.id, control);
-    announce(`Moved to position ${target + 1}`);
+    announce(`Movida a la posición ${target + 1}`);
   }
 
   function resize(index: number) {
@@ -369,7 +373,7 @@ function Overview({
               disabled={saving}
               onClick={() => onAsk(arrangeText)}
             >
-              Ask Soul to arrange it
+              Pedir a Soul que lo ordene
             </Button>
             <Button
               type="button"
@@ -377,10 +381,10 @@ function Overview({
               disabled={saving}
               onClick={() => change(defaultLayout.map((widget) => ({ ...widget })))}
             >
-              Reset to default
+              Restablecer
             </Button>
             <Button type="button" variant="outline" disabled={saving} onClick={cancel}>
-              Cancel
+              Cancelar
             </Button>
             <Button
               type="button"
@@ -388,12 +392,12 @@ function Overview({
               disabled={saving || !!stale}
               onClick={() => void done()}
             >
-              {saving ? 'Saving…' : 'Done'}
+              {saving ? 'Guardando…' : 'Listo'}
             </Button>
           </>
         ) : (
           <Button type="button" variant="outline" data-control="customize" onClick={start}>
-            Customize
+            Personalizar
           </Button>
         )}
       </div>
@@ -410,7 +414,7 @@ function Overview({
             data-control="reload"
             onClick={() => void reload()}
           >
-            Reload
+            Recargar
           </Button>
         </Notice>
       )}
@@ -419,10 +423,10 @@ function Overview({
       <Attention items={snapshot.attention} onProfile={onProfile} />
       {!editing && !layout.length && (
         <div className="business-widgets-empty">
-          <Empty>No cards yet. Customize to add some.</Empty>
+          <Empty>Aún no hay tarjetas. Personaliza para añadir algunas.</Empty>
           <div>
             <Button type="button" variant="outline" size="sm" onClick={start}>
-              Customize
+              Personalizar
             </Button>
           </div>
         </div>
@@ -432,7 +436,7 @@ function Overview({
           const result: WidgetResult | undefined = snapshot.widgets[id];
           if (!result && !editing) return null;
           const body = !result ? (
-            <Empty>Shows after you save</Empty>
+            <Empty>Se muestra después de guardar</Empty>
           ) : result.ok ? (
             <WidgetBody id={id} data={result.data} format={format} onProfile={onProfile} />
           ) : (
@@ -440,7 +444,7 @@ function Overview({
               <p>{result.error}</p>
               <div>
                 <Button type="button" variant="outline" size="sm" onClick={retry}>
-                  Try again
+                  Intentar de nuevo
                 </Button>
               </div>
             </div>
@@ -464,7 +468,7 @@ function Overview({
                       disabled={saving || index === 0}
                       onClick={() => move(index, -1)}
                     >
-                      Move up
+                      Subir
                     </Button>
                     <Button
                       type="button"
@@ -474,7 +478,7 @@ function Overview({
                       disabled={saving || index === layout.length - 1}
                       onClick={() => move(index, 1)}
                     >
-                      Move down
+                      Bajar
                     </Button>
                     <Button
                       type="button"
@@ -483,7 +487,7 @@ function Overview({
                       disabled={saving}
                       onClick={() => resize(index)}
                     >
-                      {size === 'wide' ? 'Make small' : 'Make wide'}
+                      {size === 'wide' ? 'Hacer pequeña' : 'Hacer ancha'}
                     </Button>
                     <Button
                       type="button"
@@ -492,7 +496,7 @@ function Overview({
                       disabled={saving}
                       onClick={() => hide(index)}
                     >
-                      Hide
+                      Ocultar
                     </Button>
                   </div>
                   <div className="business-widget-preview" inert>
@@ -509,7 +513,7 @@ function Overview({
       {editing && (
         <section className="business-add" aria-labelledby={addId}>
           <h2 id={addId} tabIndex={-1} data-control="add-heading">
-            Add a card
+            Añadir una tarjeta
           </h2>
           {missing.length ? (
             <ul>
@@ -523,17 +527,17 @@ function Overview({
                     type="button"
                     variant="outline"
                     size="sm"
-                    aria-label={`Add ${widgetCatalog[id].title}`}
+                    aria-label={`Añadir ${widgetCatalog[id].title}`}
                     disabled={saving}
                     onClick={() => add(id)}
                   >
-                    Add
+                    Añadir
                   </Button>
                 </li>
               ))}
             </ul>
           ) : (
-            <Empty>Every card is on your dashboard.</Empty>
+            <Empty>Todas las tarjetas ya están en tu panel.</Empty>
           )}
         </section>
       )}
@@ -561,11 +565,11 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
         id={id}
         panelId={`${id}-panel`}
         className="business-tabs"
-        label="Business views"
+        label="Vistas del negocio"
         value={tab}
         items={[
-          { value: 'overview', label: 'Overview' },
-          { value: 'profile', label: 'Profile' },
+          { value: 'overview', label: 'Resumen' },
+          { value: 'profile', label: 'Perfil' },
         ]}
         onValueChange={select}
       />

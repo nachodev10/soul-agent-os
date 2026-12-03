@@ -35,7 +35,7 @@ export function DesktopPreferencesSetup({
       .then((value) => {
         if (!current) return;
         if (value.preferenceStep !== 'complete')
-          throw new Error('Soul couldn’t finish setup. Try again.');
+          throw new Error('Soul no pudo terminar la configuración. Inténtalo de nuevo.');
         ready.current();
       })
       .catch((cause) => {
@@ -60,7 +60,7 @@ export function DesktopPreferencesSetup({
                 setRetry((value) => value + 1);
               }}
             >
-              Try again
+              Intentar de nuevo
             </Button>
           </Notice>
         )}
