@@ -2,7 +2,7 @@ export function applyBusinessProfileHooks(edit) {
   const toolText =
     '\\nbusiness_profile_get {} reads the business profile, its revision, sources and photos. business_profile_update {revision, changes:{path:value|null}, urls?:{path:url}} proposes changes to the revision you read; each path is section.field, such as identity.name or contact.phone; legal fields need the url of the page they came from. business_profile_add_photo {workspaceFile, caption?, sourceUrl?} adds a downloaded image. Never invent details; leave a field empty when no page states it.';
   const dashboardToolText =
-    '\\nbusiness_dashboard_get {} reads the business dashboard layout, its revision and the catalog of cards with one line each. business_dashboard_update {revision, widgets:[{id, size:small|wide}]} proposes a new layout to the revision you read: cards in order, ids only from the catalog, each once, at most 7.';
+    '\\nbusiness_dashboard_get {} reads the business dashboard layout, its revision and the catalog of cards with one line each. business_dashboard_update {revision, widgets:[{id, size:small|wide}]} proposes a new layout to the revision you read: cards in order, ids only from the catalog, each once, at most 8.';
   const presentationTitles =
     "  ['NOD_business_profile_update', 'Update the business profile'],\n  ['NOD_business_profile_add_photo', 'Add a business photo'],\n";
   const presentationTarget = `    if (action === 'NOD_business_profile_update')
@@ -110,6 +110,8 @@ ${agentExecute}                      : businessAgent.execute(action, args, prove
           title,
           source,
         })),
+      scheduleTitles: async () =>
+        (await personal.listSchedules()).map(({ id, title, enabled }) => ({ id, title, enabled })),
     },
   });
   await businessDashboard.initialize();

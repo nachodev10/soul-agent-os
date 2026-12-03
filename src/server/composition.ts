@@ -1105,6 +1105,8 @@ async function initializeApplication(
           title,
           source,
         })),
+      scheduleTitles: async () =>
+        (await personal.listSchedules()).map(({ id, title, enabled }) => ({ id, title, enabled })),
     },
   });
   await businessDashboard.initialize();
