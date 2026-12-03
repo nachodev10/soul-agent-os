@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n';
 import { useEffect, type CSSProperties } from 'react';
 import { DataSharing } from '../../../components/data-sharing';
 import { LockKeyhole, MousePointerClick, ShieldCheck, Sparkles } from '../../../components/icons';
@@ -12,23 +13,28 @@ function differentiators(local: boolean) {
   return [
     {
       icon: MousePointerClick,
-      title: 'Completa tareas',
-      text: 'Soul usa tus apps y su propio navegador para completar tareas.',
+      title: t('Gets tasks done'),
+      text: t('Soul uses your apps and its own browser to complete tasks.'),
     },
     {
       icon: Sparkles,
-      title: 'Trabaja por iniciativa propia',
-      text: `Activa la preparación automática en ${appPages['/settings/notifications']} para recibir trabajo útil a partir de cambios en tus apps, dentro de un límite mensual.`,
+      title: t('Works proactively'),
+      text: t(
+        'Turn on automatic preparation in {page} to get useful work from app changes, within a monthly allowance.',
+        { page: t(appPages['/settings/notifications']) },
+      ),
     },
     {
       icon: LockKeyhole,
-      title: `Corre en tu ${local ? 'computador' : 'servidor'}`,
-      text: 'Soul trabaja en un espacio privado. Inicia sesión con tu proveedor de IA o usa tu propia clave.',
+      title: local ? t('Runs on your computer') : t('Runs on your server'),
+      text: t(
+        'Soul works in a private workspace. Sign in with your AI provider or use your own key.',
+      ),
     },
     {
       icon: ShieldCheck,
-      title: 'Tú tienes el control',
-      text: 'Soul te pregunta antes de hacer algo que podría ser riesgoso.',
+      title: t('Keeps you in control'),
+      text: t('Soul asks you before taking potentially dangerous actions.'),
     },
   ];
 }
@@ -37,7 +43,7 @@ export function Welcome({
   onNext,
   usageShared,
   traces,
-  actionLabel = 'Comenzar',
+  actionLabel = t('Get started'),
   local = desktopRuntimeAvailable() ||
     ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname),
   note = true,
@@ -64,7 +70,7 @@ export function Welcome({
             </span>
           </span>
         </h1>
-        <p className="ob-welcome-copy">Un asistente que te quita trabajo de encima.</p>
+        <p className="ob-welcome-copy">{t('An assistant that takes work off your plate.')}</p>
         <ul className="ob-welcome-points">
           {differentiators(local).map(({ icon: Icon, title, text }, index) => (
             <li
@@ -84,7 +90,7 @@ export function Welcome({
         </ul>
         {usageShared && (
           <p className="ob-welcome-usage">
-            Mantén activos los datos de uso para que el equipo de Soul vea dónde me trabo.
+            {t('Please keep usage data on so the Soul team can see where I get stuck.')}
             <br />
             <DataSharing className="ob-link" usage traces={traces?.enabled} />
           </p>
@@ -99,14 +105,14 @@ export function Welcome({
 export function WelcomeNote() {
   return (
     <p className="ob-welcome-note">
-      Esta es una versión preliminar de Soul Agent OS
+      {t('This is a preview version of Soul Agent OS')}
       <br />
       <a className="ob-link" href={legalLinks.terms} target="_blank" rel="noreferrer">
-        Términos de uso
+        {t('Terms of Use')}
       </a>
       {' · '}
       <a className="ob-link" href={legalLinks.privacy} target="_blank" rel="noreferrer">
-        Política de privacidad
+        {t('Privacy policy')}
       </a>
     </p>
   );

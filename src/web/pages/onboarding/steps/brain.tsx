@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n';
 import {
   useEffect,
   useLayoutEffect,
@@ -54,14 +55,14 @@ type SignInProvider = 'openai' | 'openrouter';
 
 const providers = modelProviders.map((provider) => ({
   provider,
-  name: provider === 'compatible' ? 'Tu propio servidor' : modelProviderNames[provider],
+  name: provider === 'compatible' ? t('Your own server') : modelProviderNames[provider],
   common: modelProviderInfo[provider].common,
 }));
 
 const common = providers.filter((item) => item.common);
 
 const hints: Partial<Record<ModelProvider, string>> = {
-  openai: 'Inicia sesión con tu plan ChatGPT Plus o Pro, sin costo extra',
+  openai: t('Sign in with your ChatGPT Plus or Pro plan, no extra cost'),
 };
 
 const placeholders: Partial<Record<ModelProvider, string>> = {
@@ -132,11 +133,10 @@ function useConnect() {
     if (submitting.current) return false;
     const value = key.trim();
     const endpoint = usesServerAddress(provider);
-    if (endpoint && !url.trim())
-      return (setKeyError('Primero escribe la dirección del servidor.'), false);
+    if (endpoint && !url.trim()) return (setKeyError(t('Enter the server address first.')), false);
     if (!keySettingsReady(provider, settings))
-      return (setKeyError('Primero completa todos los campos.'), false);
-    if (!endpoint && !value) return (setKeyError('Primero pega tu clave de API.'), false);
+      return (setKeyError(t('Fill in every field first.')), false);
+    if (!endpoint && !value) return (setKeyError(t('Paste your API key first.')), false);
     const formatError = modelKeyError(provider, value);
     if (formatError) return (setKeyError(formatError), false);
     clearError();
@@ -163,7 +163,7 @@ function useConnect() {
       setKeyError(
         cause instanceof ApiError
           ? errorMessage(cause)
-          : 'No se pudo completar la conexión. Inténtalo de nuevo.',
+          : t('The connection couldn’t be completed. Try again.'),
       );
       if (cause instanceof ApiError && cause.workspaces) models.setWorkspaces(cause.workspaces);
       return false;
@@ -241,7 +241,7 @@ function ConnectButton({
   return (
     <Button type="submit" variant="outline" disabled={checking || disabled}>
       {checking && <LoaderCircle size={16} className="spin" aria-hidden="true" />}
-      {checking ? (saved ? 'Guardando' : 'Conectando') : saved ? 'Guardar clave' : 'Conectar'}
+      {checking ? (saved ? t('Saving') : t('Connecting')) : saved ? t('Save key') : t('Connect')}
     </Button>
   );
 }
@@ -251,23 +251,23 @@ function Waiting({ c }: { c: Connect }) {
   return (
     <div className="ob-brain-status">
       <Spinner />
-      <p className="ob-brain-wait">Termina de iniciar sesión y vuelve aquí.</p>
+      <p className="ob-brain-wait">{t('Finish signing in, then come back here.')}</p>
       <Button
         variant="ghost"
         size="sm"
         disabled={c.locked}
         onClick={() => void c.flow.cancel().then((done) => done && setCallback(''))}
       >
-        Cancelar
+        {t('Cancel')}
       </Button>
       {c.flow.signIn && (
         <details className="ob-brain-fallback">
-          <summary>¿No se abrió la página para iniciar sesión?</summary>
+          <summary>{t('Sign-in page didn’t open?')}</summary>
           <p>
             <button type="button" className="ob-link" onClick={c.flow.reopen}>
-              Ábrela de nuevo
+              {t('Open it again')}
             </button>{' '}
-            o pega la dirección en la que quedó tu navegador.
+            {t('or paste the address your browser ended up on.')}
           </p>
           <form
             className="ob-brain-row"
@@ -282,15 +282,15 @@ function Waiting({ c }: { c: Connect }) {
               type="url"
               required
               autoComplete="off"
-              placeholder="Pega la dirección aquí"
-              aria-label="Dirección de inicio de sesión"
+              placeholder={t('Paste the address here')}
+              aria-label={t('Sign-in address')}
               value={callback}
               disabled={c.locked}
               data-analytics-private
               onChange={(event) => setCallback(event.target.value)}
             />
             <Button type="submit" variant="outline" disabled={c.locked}>
-              Terminar
+              {t('Finish')}
             </Button>
           </form>
         </details>
@@ -343,7 +343,7 @@ function KeyForm({
         disabled={c.checking}
       />
       <label className="ob-brain-label" htmlFor={id}>
-        Clave de API
+        {t('API key')}
       </label>
       <div className="ob-brain-row">
         <Input
@@ -404,7 +404,7 @@ function ServerForm({ c, provider }: { c: Connect; provider: 'compatible' | 'bif
       }}
     >
       <label className="ob-brain-label" htmlFor="ob-brain-url">
-        Dirección del servidor
+        {t('Server address')}
       </label>
       <Input
         id="ob-brain-url"
@@ -426,11 +426,13 @@ function ServerForm({ c, provider }: { c: Connect; provider: 'compatible' | 'bif
       />
       <p className="ob-brain-note ob-brain-server-hint" id="ob-brain-url-hint">
         {provider === 'compatible'
-          ? 'Ollama, LM Studio, vLLM o cualquier servidor compatible con OpenAI.'
-          : 'La dirección de tu gateway de Bifrost. Uso su lista pública de precios para seguir el gasto.'}
+          ? t('Ollama, LM Studio, vLLM or any OpenAI-compatible server.')
+          : t(
+              'The address of your Bifrost gateway. I use its public price list to track spending.',
+            )}
       </p>
       <label className="ob-brain-label" htmlFor="ob-brain-server-key">
-        Clave de API <span className="ob-brain-optional">opcional</span>
+        {t('API key')} <span className="ob-brain-optional">{t('optional')}</span>
       </label>
       <div className="ob-brain-row">
         <Input
@@ -451,8 +453,7 @@ function ServerForm({ c, provider }: { c: Connect; provider: 'compatible' | 'bif
       </div>
       <Problem>{c.keyError}</Problem>
       <p className="ob-brain-note">
-        Este modelo también decide cuándo pregunto antes de actuar. Los modelos pequeños pueden
-        equivocarse.
+        {t('This model also decides when I ask before acting. Small models can get that wrong.')}
       </p>
     </form>
   );
@@ -465,12 +466,12 @@ function SignInFirst({ c, provider }: { c: Connect; provider: SignInProvider }) 
       <div className="ob-brain-oauth">
         <Button disabled={c.locked} autoFocus onClick={() => c.signIn(provider)}>
           <Logo provider={provider} size={18} />
-          {provider === 'openai' ? 'Iniciar sesión con ChatGPT' : 'Iniciar sesión en OpenRouter'}
+          {provider === 'openai' ? t('Sign in with ChatGPT') : t('Sign in to OpenRouter')}
         </Button>
         <p className="ob-brain-note">
           {provider === 'openai'
-            ? 'Usa tu plan ChatGPT Plus o Pro.'
-            : 'Crea una clave para mí y usa tus créditos de OpenRouter.'}
+            ? t('Uses your ChatGPT Plus or Pro plan.')
+            : t('Creates a key for me and uses your OpenRouter credits.')}
         </p>
       </div>
       <Problem>{c.models.error}</Problem>
@@ -487,7 +488,7 @@ function SignInFirst({ c, provider }: { c: Connect; provider: SignInProvider }) 
             setKey(true);
           }}
         >
-          Usar una clave de API
+          {t('Use an API key instead')}
         </button>
       )}
     </div>
@@ -519,33 +520,33 @@ function Connected({ c, onReconnect }: { c: Connect; onReconnect: () => void }) 
         </span>
         <div className="ob-brain-status-text">
           <p className="ob-brain-title">
-            {saved ? 'Clave guardada para ' : 'Conectado a '}
+            {saved ? t('Key saved for ') : t('Connected to ')}
             <span data-analytics-private>
               {usesServerAddress(source.provider) ? source.label : modelSource(source)}
             </span>
           </p>
           <p className="ob-brain-note">
             {source.status === 'loading'
-              ? 'Carga los modelos de esta cuenta para continuar.'
+              ? t('Load the models for this account to continue.')
               : choosing
-                ? 'Elige el modelo que debo usar.'
+                ? t('Choose the model I should use.')
                 : missing
-                  ? 'Esta cuenta no tiene modelos compatibles.'
+                  ? t('No supported models are available for this account.')
                   : issue
-                    ? 'Elige otro modelo o sigue con este.'
+                    ? t('Choose another model or continue with this one.')
                     : saved
-                      ? 'Revisaré la conexión en segundo plano. Puedes continuar.'
-                      : 'Usaré este modelo para cada respuesta. Puedes cambiarlo cuando quieras.'}
+                      ? t('I’ll check the connection in the background. You can continue.')
+                      : t('I’ll use this model for every reply. You can change it any time.')}
           </p>
         </div>
       </div>
       {source.status === 'connected' && (c.ready || choosing) && (
         <div className="ob-brain-model" data-analytics-private>
-          <span className="ob-brain-model-label">{choosing ? 'Modelo' : 'Usando'}</span>
+          <span className="ob-brain-model-label">{choosing ? t('Model') : t('Using')}</span>
           <ModelPicker manageConnections={false} surface="onboarding" />
           {c.data?.selection?.connectionId === source.id &&
             c.data.selection.modelId === c.recommendation?.id && (
-              <span className="model-option-recommended">Recomendado</span>
+              <span className="model-option-recommended">{t('Recommended')}</span>
             )}
         </div>
       )}
@@ -558,16 +559,16 @@ function Connected({ c, onReconnect }: { c: Connect; onReconnect: () => void }) 
           }
         >
           {c.models.busy && <LoaderCircle size={16} className="spin" aria-hidden="true" />}
-          Cargar modelos
+          {t('Load models')}
         </Button>
       )}
       {(source.status === 'loading' || missing) && (
         <Button variant="ghost" disabled={c.locked} onClick={onReconnect}>
           {usesServerAddress(source.provider)
-            ? 'Cambiar servidor'
+            ? t('Change server')
             : source.method === 'api_key'
-              ? 'Usar otra clave de API'
-              : 'Usar otra cuenta'}
+              ? t('Use another API key')
+              : t('Use another account')}
         </Button>
       )}
       {(() => {
@@ -578,11 +579,11 @@ function Connected({ c, onReconnect }: { c: Connect; onReconnect: () => void }) 
               {c.models.error ||
                 (failure
                   ? `${failure.title}. ${failure.guidance}`
-                  : issue && 'Este modelo no pudo completar su última solicitud.')}
+                  : issue && t('This model could not complete its last request.'))}
             </Problem>
             {issue && !c.models.error && (
               <details className="setup-progress-details" data-analytics-private>
-                <summary>Detalles del proveedor</summary>
+                <summary>{t('Provider details')}</summary>
                 <pre>{failure ? failure.details : issue.reason}</pre>
               </details>
             )}
@@ -590,7 +591,7 @@ function Connected({ c, onReconnect }: { c: Connect; onReconnect: () => void }) 
         );
       })()}
       <button type="button" className="ob-link ob-brain-another" onClick={c.addAnother}>
-        Usar otro proveedor
+        {t('Use a different provider')}
       </button>
     </div>
   );
@@ -676,14 +677,14 @@ export function Brain({ arrived, onNext, onBack }: StepProps) {
       {expanded && (
         <SearchField
           inputRef={searchInput}
-          placeholder="Buscar proveedores"
-          aria-label="Buscar proveedores"
+          placeholder={t('Search providers')}
+          aria-label={t('Search providers')}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           onClear={() => setSearch('')}
         />
       )}
-      <ul className="ob-brain-providers" aria-label="Proveedores de IA">
+      <ul className="ob-brain-providers" aria-label={t('AI providers')}>
         {visible.map((item) => {
           const existing = c.existing(item.provider);
           return (
@@ -715,8 +716,8 @@ export function Brain({ arrived, onNext, onBack }: StepProps) {
                     role="img"
                     aria-label={
                       modelProviderInfo[item.provider].catalog === 'bundled'
-                        ? 'Clave guardada'
-                        : 'Conectado'
+                        ? t('Key saved')
+                        : t('Connected')
                     }
                   >
                     <Check size={12} aria-hidden="true" />
@@ -728,7 +729,7 @@ export function Brain({ arrived, onNext, onBack }: StepProps) {
           );
         })}
         {!visible.length && (
-          <li className="ob-brain-empty">Ningún proveedor coincide con la búsqueda.</li>
+          <li className="ob-brain-empty">{t('No providers match this search.')}</li>
         )}
         {!expanded && (
           <li>
@@ -741,7 +742,7 @@ export function Brain({ arrived, onNext, onBack }: StepProps) {
               <span className="ob-brain-lead" aria-hidden="true">
                 <ChevronDown size={12} />
               </span>
-              <span className="ob-brain-provider-name">Más proveedores</span>
+              <span className="ob-brain-provider-name">{t('More providers')}</span>
               <span className="ob-brain-more-logos" aria-hidden="true">
                 <Logo provider="deepseek" size={16} />
                 <Logo provider="mistral" size={16} />
@@ -767,8 +768,9 @@ export function Brain({ arrived, onNext, onBack }: StepProps) {
         className="ob-brain-messages"
         items={[
           <Bubble>
-            Trabajo con la mayoría de los proveedores de IA. ¿Cuál quieres que use? Puedes cambiarlo
-            después.
+            {t(
+              'I work with most AI providers. Which one do you want me to use? You can change it later.',
+            )}
           </Bubble>,
         ]}
       />
@@ -785,13 +787,13 @@ export function Brain({ arrived, onNext, onBack }: StepProps) {
                 void c.models.refresh();
               }}
             >
-              {c.models.refreshing ? 'Reintentando…' : 'Intentar de nuevo'}
+              {c.models.refreshing ? t('Trying again…') : t('Try again')}
             </Button>
           </Notice>
         ) : !c.data ? (
           <div className="ob-brain-status">
             <Spinner />
-            <p className="ob-brain-wait">Cargando…</p>
+            <p className="ob-brain-wait">{t('Loading…')}</p>
           </div>
         ) : (
           <>
@@ -800,8 +802,8 @@ export function Brain({ arrived, onNext, onBack }: StepProps) {
                 Your {modelSource(c.expired)} connection for{' '}
                 <span data-analytics-private>{c.expired.label}</span> needs attention.{' '}
                 {c.expired.method === 'api_key'
-                  ? 'Vuelve a añadir la conexión para seguir usándola.'
-                  : 'Vuelve a iniciar sesión para seguir usándola.'}
+                  ? t('Add the connection again to keep using it.')
+                  : t('Sign in again to keep using it.')}
               </p>
             )}
             {view === 'list' && expanded ? (
@@ -822,7 +824,7 @@ export function Brain({ arrived, onNext, onBack }: StepProps) {
                       <button
                         type="button"
                         className="ob-brain-back"
-                        aria-label="Todos los proveedores"
+                        aria-label={t('All providers')}
                         disabled={c.locked}
                         onClick={back}
                       >
@@ -848,7 +850,7 @@ export function Brain({ arrived, onNext, onBack }: StepProps) {
       <Footer
         show={revealed >= 3}
         onBack={view === 'setup' ? back : (keepCurrent ?? onBack)}
-        backLabel={keepCurrent ? 'Mantener el actual' : 'Atrás'}
+        backLabel={keepCurrent ? t('Keep current') : t('Back')}
         busy={c.locked}
         onNext={onNext}
         nextDisabled={!c.ready || c.models.busy || c.checking || c.signingIn}

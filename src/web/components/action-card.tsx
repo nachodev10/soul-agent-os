@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { ApprovalState, MessageApproval } from '../../shared/contracts';
 import { errorMessage } from '../lib/api';
@@ -63,55 +64,10 @@ export function ApprovalFields({
       </dl>
       {body && <div className="action-card-content">{body}</div>}
       {bodyCut && (
-        <p className="action-card-cut">Solo se muestra el inicio. El resto también se incluye.</p>
+        <p className="action-card-cut">{t('Only the start is shown. The rest is included too.')}</p>
       )}
     </>
   );
-}
-
-const spanishVerbs: Record<string, string> = {
-  Accept: 'Aceptar',
-  Add: 'Añadir',
-  Approve: 'Aprobar',
-  Archive: 'Archivar',
-  Book: 'Reservar',
-  Buy: 'Comprar',
-  Cancel: 'Cancelar',
-  Change: 'Cambiar',
-  Comment: 'Comentar',
-  Continue: 'Continuar',
-  Create: 'Crear',
-  Decline: 'Rechazar',
-  Delete: 'Eliminar',
-  Download: 'Descargar',
-  Edit: 'Editar',
-  Forward: 'Reenviar',
-  Invite: 'Invitar',
-  Mark: 'Marcar',
-  Merge: 'Fusionar',
-  Move: 'Mover',
-  Open: 'Abrir',
-  Order: 'Pedir',
-  Pause: 'Pausar',
-  Pay: 'Pagar',
-  Post: 'Publicar',
-  Publish: 'Publicar',
-  Remove: 'Quitar',
-  Reply: 'Responder',
-  Run: 'Ejecutar',
-  Save: 'Guardar',
-  Schedule: 'Programar',
-  Send: 'Enviar',
-  Share: 'Compartir',
-  Submit: 'Enviar',
-  Trash: 'Eliminar',
-  Update: 'Actualizar',
-  Upload: 'Subir',
-  Use: 'Usar',
-};
-
-function spanishVerb(verb: string) {
-  return Object.hasOwn(spanishVerbs, verb) ? spanishVerbs[verb]! : verb;
 }
 
 type Answer = (approved: boolean, label: string) => Promise<boolean | 'unavailable'>;
@@ -148,9 +104,9 @@ function useApproval(approval: MessageApproval, disabled: boolean, onAnswer?: An
       )
         message.focus({ preventScroll: true });
       if (!mounted.current) return;
-      if (sent === 'unavailable') setError('Esto ya no se puede responder aquí.');
+      if (sent === 'unavailable') setError(t('This can no longer be answered here.'));
       else if (sent) setAnswered(approved ? 'working' : 'declined');
-      else setError('No se pudo enviar tu respuesta. Inténtalo de nuevo.');
+      else setError(t('Your answer could not be sent. Try again.'));
     } catch (cause) {
       if (mounted.current) setError(errorMessage(cause));
     } finally {
@@ -181,17 +137,17 @@ function ApprovalStatus({
       {state === 'declined' && <X size={16} aria-hidden="true" />}
       {state === 'working'
         ? sends
-          ? 'Enviando…'
-          : 'Trabajando…'
+          ? t('Sending…')
+          : t('Working…')
         : state === 'done'
           ? sends
-            ? 'Enviado'
-            : 'Hecho'
+            ? t('Sent')
+            : t('Done')
           : state === 'declined'
-            ? 'Cancelado'
+            ? t('Cancelled')
             : notRun
-              ? 'No se ejecutó'
-              : 'Vencido'}
+              ? t('Not run')
+              : t('Expired')}
     </span>
   );
 }
@@ -201,11 +157,17 @@ function UncertainNote({ app }: { app: string }) {
     <div className="action-card-note" role="status">
       <p className="action-card-note-title">
         <AlertCircle size={16} aria-hidden="true" />
-        Puede que se haya ejecutado
+        {t('May have run')}
       </p>
       <p>
-        {app || 'La app'} no lo confirmó y Soul no lo reintentará. Revisa {app || 'la app'} antes de
-        volver a intentarlo.
+        {app
+          ? t(
+              '{app} didn’t confirm it, and Soul won’t retry it. Check {app} before trying again.',
+              { app },
+            )
+          : t(
+              'The app didn’t confirm it, and Soul won’t retry it. Check the app before trying again.',
+            )}
       </p>
     </div>
   );
@@ -221,7 +183,7 @@ interface ApprovalProps {
 }
 
 function declineLabel(approval: MessageApproval) {
-  return approval.decline ?? (/^cancel\b/i.test(approval.title) ? 'No' : 'Cancelar');
+  return approval.decline ?? (/^cancel\b/i.test(approval.title) ? 'No' : t('Cancel'));
 }
 
 export function ApprovalChoiceCard({
@@ -239,8 +201,8 @@ export function ApprovalChoiceCard({
   const [stopError, setStopError] = useState('');
   const task = Boolean(onStopTask);
   const rows = task
-    ? [approval.title, 'Omitir este paso', 'Detener la tarea']
-    : [approval.title, declineLabel(approval)];
+    ? [t(approval.title), t('Skip this step'), t('Stop the task')]
+    : [t(approval.title), t(declineLabel(approval))];
   const ended =
     task &&
     (stopped || taskStopped) &&
@@ -286,22 +248,22 @@ export function ApprovalChoiceCard({
               }}
             >
               <ChoiceBadge index={index} />
-              <ChoiceCopy label={stopping && index === 2 ? 'Deteniendo…' : label} />
+              <ChoiceCopy label={stopping && index === 2 ? t('Stopping…') : label} />
             </button>
           ))}
         </div>
       ) : (
-        <div className="choice-card-list" role="group" aria-label="Tu respuesta">
+        <div className="choice-card-list" role="group" aria-label={t('Your answer')}>
           <div className="choice-card-row choice-card-chosen">
             {(ended || state !== 'expired') && <ChoiceBadge index={chosen} on />}
             <ChoiceCopy
               label={
                 ended
-                  ? 'Tarea detenida'
+                  ? t('Task stopped')
                   : state === 'expired'
                     ? approval.failure
-                      ? 'No se ejecutó'
-                      : 'Vencido'
+                      ? t('Not run')
+                      : t('Expired')
                     : rows[chosen]!
               }
             />
@@ -338,12 +300,11 @@ export function ApprovalChoiceCard({
 export function ApprovalCard({ approval, disabled = false, onAnswer, children }: ApprovalProps) {
   const { state, locked, error, answer } = useApproval(approval, disabled, onAnswer);
   const verb = approval.title.split(' ')[0] || 'Approve';
-  const verbLabel = spanishVerb(verb);
   const refusal = declineLabel(approval);
   return (
     <ActionCard
       label={approval.app ? `${approval.app}: ${approval.title}` : approval.title}
-      title={approval.title}
+      title={t(approval.title)}
       logo={approval.slug ? <ServiceLogo slug={approval.slug} size={20} /> : undefined}
       settled={state !== 'pending'}
       footer={
@@ -364,13 +325,11 @@ export function ApprovalCard({ approval, disabled = false, onAnswer, children }:
             </Button>
             <Button
               type="button"
-              variant={
-                /^(delete|remove|trash|eliminar|quitar)\b/i.test(verb) ? 'destructive' : 'default'
-              }
+              variant={/^(delete|remove|trash)\b/i.test(verb) ? 'destructive' : 'default'}
               aria-disabled={locked}
-              onClick={() => void answer(true, verbLabel)}
+              onClick={() => void answer(true, t(verb))}
             >
-              {verbLabel}
+              {t(verb)}
             </Button>
           </div>
         ) : state === 'uncertain' ? (
@@ -379,7 +338,7 @@ export function ApprovalCard({ approval, disabled = false, onAnswer, children }:
           <div className="action-card-footer">
             <ApprovalStatus
               state={state}
-              sends={verb === 'Send' || verb === 'Enviar'}
+              sends={verb === 'Send'}
               notRun={Boolean(approval.failure)}
             />
           </div>
@@ -398,7 +357,7 @@ export function ApprovalCard({ approval, disabled = false, onAnswer, children }:
 
 export function CodeRequestCard() {
   return (
-    <ActionCard label="Esperando un código de seguridad" title="Código de seguridad de la tarjeta">
+    <ActionCard label={t('Waiting for a security code')} title={t('Card security code')}>
       <div className="code-card-slots" aria-hidden="true">
         {Array.from({ length: 3 }, (_, index) => (
           <span key={index} />
@@ -406,7 +365,7 @@ export function CodeRequestCard() {
       </div>
       <p className="code-card-hint">
         <ArrowDown size={16} aria-hidden="true" />
-        Envía solo el código de 3 o 4 dígitos de tu tarjeta en el cuadro de mensaje.
+        {t('Send the 3- or 4-digit code from your card by itself in the message box.')}
       </p>
     </ActionCard>
   );

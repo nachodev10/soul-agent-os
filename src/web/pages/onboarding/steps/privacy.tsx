@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n';
 import { useState } from 'react';
 import { DataSharing } from '../../../components/data-sharing';
 import { Rise } from '../../../components/motion';
@@ -10,20 +11,24 @@ export function Privacy({ arrived, onNext, onBack, nextLabel, traces, usageShare
   const items = [
     ...(traces
       ? [
-          <Bubble>¿Me ayudas a que el equipo de Soul me mejore?</Bubble>,
+          <Bubble>{t('Will you help the Soul team make me better?')}</Bubble>,
           <Bubble>
-            Puedo enviar nuestras conversaciones, incluido lo que leo y hago, al equipo de Soul en
-            n8n para que vean dónde me equivoco. Antes quito los datos personales que reconozco. Se
-            guardan 14 días y nunca se usan para entrenar IA.
+            {t(
+              'I can send our conversations, including what I read and do, to the Soul team at n8n so they can see where I go wrong. I remove the personal details I can recognize first. Kept 14 days, never used to train AI.',
+            )}
           </Bubble>,
         ]
       : []),
     ...(usageShared
       ? [
           <Bubble>
-            {traces ? 'También comparto' : 'Comparto'} datos básicos de uso, incluidas tus
-            respuestas de Sobre ti y las pantallas que abres, pero nunca tus mensajes ni grabaciones
-            de pantalla. Puedes desactivarlo en Ajustes.
+            {traces
+              ? t(
+                  'I also share basic usage data, including your About you choices and the screens you open, but never your messages or screen recordings. You can turn it off in Settings.',
+                )
+              : t(
+                  'I share basic usage data, including your About you choices and the screens you open, but never your messages or screen recordings. You can turn it off in Settings.',
+                )}
           </Bubble>,
         ]
       : []),
@@ -68,18 +73,18 @@ export function Privacy({ arrived, onNext, onBack, nextLabel, traces, usageShare
               aria-busy={saving === false}
               onClick={() => void choose(false)}
             >
-              Ahora no
+              {t('Not now')}
             </Button>
             <Button
               disabled={saving !== null}
               aria-busy={saving === true}
               onClick={() => void choose(true)}
             >
-              Compartir registros
+              {t('Share traces')}
             </Button>
           </>
         ) : (
-          <Button onClick={onNext}>{nextLabel ?? 'Continuar'}</Button>
+          <Button onClick={onNext}>{nextLabel ?? t('Continue')}</Button>
         )}
         {error && (
           <p className="ob-choices-error" role="alert" data-analytics-private>

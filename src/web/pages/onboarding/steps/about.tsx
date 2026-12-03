@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n';
 import {
   useEffect,
   useLayoutEffect,
@@ -41,11 +42,11 @@ type State = {
 };
 
 const prompts: Record<Question, string> = {
-  scope: '¿Con qué quieres que te ayude?',
-  roles: '¿A qué te dedicas?',
-  whoFor: '¿Para quién es?',
-  size: '¿De qué tamaño es tu empresa?',
-  jobs: '¿Qué te gustaría delegarme?',
+  scope: t('Where would you like my help?'),
+  roles: t('What do you do?'),
+  whoFor: t('Who is it for?'),
+  size: t('How big is your company?'),
+  jobs: t('What would you like to take off your plate?'),
 };
 
 const fresh: State = {
@@ -85,39 +86,9 @@ function trimmed(profile: OnboardingProfile): OnboardingProfile {
   });
 }
 
-const spanishLabels: Record<string, string> = {
-  'Mostly work': 'Sobre todo trabajo',
-  'Mostly personal life': 'Sobre todo vida personal',
-  Both: 'Ambos',
-  'I run my own business': 'Tengo mi propio negocio',
-  'Freelance or consulting': 'Freelance o consultoría',
-  Agency: 'Agencia',
-  Engineering: 'Ingeniería',
-  'Product or design': 'Producto o diseño',
-  'Sales, marketing or ops': 'Ventas, marketing u operaciones',
-  'Manager or executive': 'Gerencia o dirección',
-  Student: 'Estudiante',
-  'Not working right now': 'Sin trabajo por ahora',
-  'For me': 'Para mí',
-  'For my clients': 'Para mis clientes',
-  'Just me': 'Solo yo',
-  '101–1,000': '101–1.000',
-  'More than 1,000': 'Más de 1.000',
-  'Stay on top of email and Slack': 'Estar al día con el correo y Slack',
-  'Manage my calendar': 'Gestionar mi calendario',
-  'Prep my meetings and day': 'Preparar mis reuniones y mi día',
-  'Handle bookings and errands online': 'Hacer reservas y trámites en línea',
-  'Research things for me': 'Investigar cosas por mí',
-  'Take care of recurring tasks': 'Encargarse de tareas recurrentes',
-};
-
-function spanishLabel(text: string) {
-  return Object.hasOwn(spanishLabels, text) ? spanishLabels[text]! : text;
-}
-
 function label(list: readonly { id: string; label: string }[], id?: string) {
   const found = list.find((item) => item.id === id)?.label;
-  return found && spanishLabel(found);
+  return found && t(found);
 }
 
 function answer(question: Question, profile: OnboardingProfile) {
@@ -206,7 +177,7 @@ function Other({
     return (
       <button type="button" className="ob-chip" onClick={onOpen}>
         <Pencil size={16} aria-hidden="true" />
-        Otra cosa
+        {t('Something else')}
       </button>
     );
   return (
@@ -214,8 +185,8 @@ function Other({
       <Pencil size={16} aria-hidden="true" />
       <input
         type="text"
-        aria-label="Otra cosa"
-        placeholder="Otra cosa"
+        aria-label={t('Something else')}
+        placeholder={t('Something else')}
         value={value}
         maxLength={profileTextChars}
         autoFocus
@@ -232,7 +203,7 @@ function Other({
       <button
         type="button"
         className="ob-chip-action"
-        aria-label="Borrar otra cosa"
+        aria-label={t('Clear something else')}
         onClick={onAction}
       >
         <X size={16} aria-hidden="true" />
@@ -247,7 +218,7 @@ function Reply({ text, onEdit, disabled }: { text: string; onEdit(): void; disab
       <button
         type="button"
         className="ob-reply-edit"
-        aria-label="Editar respuesta"
+        aria-label={t('Edit answer')}
         onClick={onEdit}
         disabled={disabled}
       >
@@ -412,7 +383,7 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
           on={profile.scope === option.id}
           onClick={() => settle('scope', { ...profile, scope: option.id })}
         >
-          {spanishLabel(option.label)}
+          {t(option.label)}
         </Chip>
       ));
     if (question === 'size')
@@ -422,7 +393,7 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
           on={profile.companySize === option.id}
           onClick={() => settle('size', { ...profile, companySize: option.id })}
         >
-          {spanishLabel(option.label)}
+          {t(option.label)}
         </Chip>
       ));
     if (question === 'whoFor')
@@ -432,7 +403,7 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
           on={profile.whoFor === option.id}
           onClick={() => settle('whoFor', { ...profile, whoFor: option.id })}
         >
-          {spanishLabel(option.label)}
+          {t(option.label)}
         </Chip>
       ));
     if (question === 'roles')
@@ -446,7 +417,7 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
               on={profile.roles.includes(option.id)}
               onClick={() => toggleRole(option.id)}
             >
-              {spanishLabel(option.label)}
+              {t(option.label)}
             </Chip>
           )),
         <Other
@@ -470,7 +441,7 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
     return [
       ...profileJobs.map((option) => (
         <Chip key={option.id} check on={has(option.id)} onClick={() => toggleJob(option.id)}>
-          {spanishLabel(option.label)}
+          {t(option.label)}
         </Chip>
       )),
       <Other
@@ -508,15 +479,17 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
           ...(first
             ? [
                 <Bubble>
-                  <strong>Cuéntame un poco de ti para ayudarte desde el primer día.</strong>
+                  <strong>{t('Tell me a bit about yourself so I can help from day one.')}</strong>
                   {usageShared &&
-                    ' También comparto tus respuestas con el equipo de Soul para mejorar Soul. Puedes desactivarlo en Ajustes.'}
+                    t(
+                      ' I also share your answers with the Soul team to improve Soul. You can turn that off in Settings.',
+                    )}
                 </Bubble>,
               ]
             : []),
           <Bubble>
             <strong>{prompts[question]}</strong>
-            {(question === 'roles' || question === 'jobs') && ' Elige todas las que quieras.'}
+            {(question === 'roles' || question === 'jobs') && t(' Pick as many as you like.')}
           </Bubble>,
         ]}
       />,
@@ -532,7 +505,7 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
     turns.push(
       <Reply
         key={`${question}-answered`}
-        text={answer(question, profile) ?? 'Omitido'}
+        text={answer(question, profile) ?? t('Skipped')}
         onEdit={() => edit(question)}
         disabled={saving}
       />,
@@ -573,9 +546,9 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
               : undefined
             : () => skip(current)
         }
-        skipLabel={current === 'done' ? 'Reintentar el envío' : 'Ahora no'}
+        skipLabel={current === 'done' ? t('Retry sharing') : t('Not now')}
         onNext={ready}
-        nextLabel={canContinue ? 'Continuar sin reintentar' : 'Continuar'}
+        nextLabel={canContinue ? t('Continue without retrying') : t('Continue')}
         busy={saving}
       />
     </section>

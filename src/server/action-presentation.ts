@@ -34,29 +34,29 @@ export function actionTitle(action: string) {
 }
 
 const nodActions: Array<[string, string]> = [
-  ['NOD_browser', 'Continuar en el navegador'],
-  ['NOD_vault_allow', 'Usar un inicio de sesión guardado'],
-  ['NOD_business_profile_update', 'Actualizar el perfil del negocio'],
-  ['NOD_business_profile_add_photo', 'Añadir una foto del negocio'],
-  ['NOD_business_dashboard_update', 'Actualizar el panel del negocio'],
-  ['NOD_limits_update', 'Cambiar los límites de gasto'],
-  ['NOD_bug_report_send', 'Enviar un reporte de error al equipo de Soul'],
-  ['NOD_model_select', 'Cambiar el modelo'],
-  ['NOD_notification_preferences_update', 'Cambiar los ajustes de Soul'],
-  ['NOD_schedule_pause', 'Pausar una tarea programada'],
-  ['NOD_schedule_cancel', 'Pausar una tarea programada'],
-  ['NOD_schedule_create', 'Crear una tarea programada'],
-  ['NOD_schedule_', 'Cambiar una tarea programada'],
-  ['NOD_memory_', 'Cambiar la memoria'],
-  ['NOD_rules', 'Cambiar tus reglas'],
-  ['NOD_', 'Cambiar un ajuste de Soul'],
+  ['NOD_browser', 'Continue in the browser'],
+  ['NOD_vault_allow', 'Use a saved sign-in'],
+  ['NOD_business_profile_update', 'Update the business profile'],
+  ['NOD_business_profile_add_photo', 'Add a business photo'],
+  ['NOD_business_dashboard_update', 'Update the business dashboard'],
+  ['NOD_limits_update', 'Change spending limits'],
+  ['NOD_bug_report_send', 'Send a bug report to the Soul team'],
+  ['NOD_model_select', 'Change the model'],
+  ['NOD_notification_preferences_update', 'Change Soul settings'],
+  ['NOD_schedule_pause', 'Pause a schedule'],
+  ['NOD_schedule_cancel', 'Pause a schedule'],
+  ['NOD_schedule_create', 'Create a schedule'],
+  ['NOD_schedule_', 'Change a schedule'],
+  ['NOD_memory_', 'Change memory'],
+  ['NOD_rules', 'Change your rules'],
+  ['NOD_', 'Change a Soul setting'],
 ];
 
 export function approvalTitle(action: string) {
   if (action === 'GMAIL_DELETE_MESSAGE')
-    return { title: 'Eliminar un correo para siempre', app: 'Gmail', slug: 'gmail' };
+    return { title: 'Delete an email permanently', app: 'Gmail', slug: 'gmail' };
   if (action === 'GMAIL_DELETE_DRAFT')
-    return { title: 'Eliminar un borrador sin enviar para siempre', app: 'Gmail', slug: 'gmail' };
+    return { title: 'Delete an unsent draft permanently', app: 'Gmail', slug: 'gmail' };
   const nod = nodActions.find(([prefix]) => action.startsWith(prefix));
   if (nod) return { title: nod[1], app: '', slug: '' };
   const mcp = action.startsWith('mcp__');
@@ -553,12 +553,12 @@ export function actionTarget(
     if (action === 'NOD_business_profile_add_photo')
       return typeof args.caption === 'string' && args.caption.trim()
         ? quoted(args.caption.trim())
-        : 'foto';
+        : 'photo';
     if (action === 'NOD_business_dashboard_update')
       return (
         (layoutSchema.shape.widgets.safeParse(args.widgets).data ?? [])
-          .map(({ id, size }) => `${widgetCatalog[id].title}${size === 'wide' ? ' (ancha)' : ''}`)
-          .join(', ') || 'sin tarjetas'
+          .map(({ id, size }) => `${widgetCatalog[id].title}${size === 'wide' ? ' (wide)' : ''}`)
+          .join(', ') || 'no cards'
       );
     if (action === 'NOD_limits_update')
       return [

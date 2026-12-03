@@ -4914,8 +4914,8 @@ test('channel presentation isolates private links from the model and rejects uns
     /Reconnect \(Settings > Models\): https:\/\/nod\.n8n\.io\/docs\/open\/#\/settings\/models/,
   );
   assert.doesNotMatch(modelsLink, /localhost|127\.0\.0\.1|nod:\/\//);
-  const informationLink = await channelReply('See [Uso](/usage).', { threadId: 'owned-thread' });
-  assert.match(informationLink, /Uso: https:\/\/nod\.n8n\.io\/docs\/open\/#\/usage/);
+  const informationLink = await channelReply('See [Usage](/usage).', { threadId: 'owned-thread' });
+  assert.match(informationLink, /Usage: https:\/\/nod\.n8n\.io\/docs\/open\/#\/usage/);
   const prepared = `/prepared/${randomUUID()}`;
   const resultLink = await channelReply(`See [Contract \\[reply\\]](${prepared}).`, {
     threadId: 'owned-thread',

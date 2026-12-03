@@ -3767,7 +3767,7 @@ export const approvalCases = inParts(
             assert.equal(before.statusCode, 200, before.body);
             const beforeState = before.json<AppState>();
             const confirmation = await confirmationFor(approval);
-            assert.match(confirmation, /pausar una tarea programada/i);
+            assert.match(confirmation, /pause a schedule/i);
             assert.match(confirmation, /Synthetic cancellation reminder/);
             assert.doesNotMatch(confirmation, /NOD_schedule_pause|\{"args"/);
             assert.equal(
@@ -4787,7 +4787,7 @@ export const approvalCases = inParts(
                   children: 'Synthetic attachment approval',
                 }),
               );
-              assert.match(html, /No se ejecutó/);
+              assert.match(html, /Not run/);
               assert.match(html, /HTTP 503/);
               assert.doesNotMatch(html, /PRIVATE_UPLOAD_CANARY/);
             }

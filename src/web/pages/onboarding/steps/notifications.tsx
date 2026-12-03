@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n';
 import { useNotificationChoice } from '../../../components/browser-notifications';
 import { useDesktopSettings } from '../../../components/desktop-settings';
 import { Ellipsis, X } from '../../../components/icons';
@@ -18,8 +19,7 @@ type Choice = {
 };
 
 const sequence: RevealStep[] = [{ typing: 450 }, { wait: 200 }];
-const sample =
-  'Tu resumen de la mañana está listo: 3 llamadas hoy, la primera a las 9:30 con Maya.';
+const sample = t('Your morning brief is ready: 3 calls today, the first at 9:30 with Maya.');
 
 function SampleBanner() {
   if (/Win/.test(navigator.platform))
@@ -46,7 +46,7 @@ function SampleBanner() {
       <div className="ob-notify-text">
         <span className="ob-notify-head">
           <strong>Soul</strong>
-          <span>ahora</span>
+          <span>{t('now')}</span>
         </span>
         <span>{sample}</span>
       </div>
@@ -114,8 +114,9 @@ function NotificationsStep({
         typing={typing}
         items={[
           <Bubble>
-            Sigo trabajando cuando te alejas, en tareas largas y en las que programas. ¿Te aviso
-            cuando algo esté listo?
+            {t(
+              'I keep working when you step away, on longer tasks and the jobs you schedule. Can I let you know when something’s ready?',
+            )}
           </Bubble>,
         ]}
       />
@@ -125,7 +126,7 @@ function NotificationsStep({
       <Rise show={done} className="ob-choices">
         {choice.on ? (
           <Button autoFocus onClick={onNext}>
-            Continuar
+            {t('Continue')}
           </Button>
         ) : (
           <>
@@ -138,14 +139,14 @@ function NotificationsStep({
                 onNext();
               }}
             >
-              Ahora no
+              {t('Not now')}
             </Button>
             <Button
               disabled={choice.busy}
               aria-busy={choice.busy}
               onClick={() => void choice.enable()}
             >
-              {choice.retry ? 'Intentar de nuevo' : 'Activar notificaciones'}
+              {choice.retry ? t('Try again') : t('Turn on notifications')}
             </Button>
           </>
         )}
@@ -155,9 +156,8 @@ function NotificationsStep({
           </p>
         ) : (
           <p className="ob-notify-note">
-            {choice.on ? 'Las notificaciones están activadas.' : 'Sin sonido.'}
-            {choice.tab && ' Mantén esta pestaña abierta.'} Puedes cambiarlo cuando quieras en
-            Ajustes.
+            {choice.on ? t('Notifications are on.') : t('No sound.')}
+            {choice.tab && t(' Keep this tab open.')} {t('Change it anytime in Settings.')}
           </p>
         )}
       </Rise>

@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { NodGlyph, prefersReducedMotion } from '../../components/motion';
 import { Button } from '../../components/ui';
@@ -76,7 +77,7 @@ function Typing({ on = true }: { on?: boolean }) {
       className="ob-bubble ob-typing"
       data-on={on}
       role={on ? 'status' : undefined}
-      aria-label={on ? 'Soul está escribiendo' : undefined}
+      aria-label={on ? t('Soul is typing') : undefined}
       aria-hidden={!on}
     >
       <span />
@@ -171,11 +172,11 @@ export function Messages({
 export function Footer({
   show = true,
   onBack,
-  backLabel = 'Atrás',
+  backLabel = t('Back'),
   onSkip,
-  skipLabel = 'Omitir por ahora',
+  skipLabel = t('Skip for now'),
   onNext,
-  nextLabel = 'Continuar',
+  nextLabel = t('Continue'),
   nextDisabled = false,
   busy = false,
   summary,

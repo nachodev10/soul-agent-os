@@ -134,25 +134,25 @@ test('failed approval cards show the reason and distinguish an action that did n
     const html = renderToStaticMarkup(
       createElement(Component, { approval, children: 'Synthetic approval' }),
     );
-    assert.match(html, /No se ejecutó/);
+    assert.match(html, /Not run/);
     assert.match(html, /HTTP 503/);
-    assert.doesNotMatch(html, />Vencido</);
+    assert.doesNotMatch(html, />Expired</);
     const expired = renderToStaticMarkup(
       createElement(Component, {
         approval: { ...approval, failure: undefined },
         children: 'Synthetic approval',
       }),
     );
-    assert.match(expired, /Vencido/);
+    assert.match(expired, /Expired/);
     const uncertain = renderToStaticMarkup(
       createElement(Component, {
         approval: { ...approval, state: 'uncertain' as const },
         children: 'Synthetic approval',
       }),
     );
-    assert.match(uncertain, /Puede que se haya ejecutado/);
+    assert.match(uncertain, /May have run/);
     assert.match(uncertain, /HTTP 503/);
-    assert.doesNotMatch(uncertain, /No se ejecutó/);
+    assert.doesNotMatch(uncertain, /Not run/);
   }
 });
 
@@ -903,7 +903,7 @@ test('Gmail deletion names verified identity without model wording', async () =>
     );
     assert.doesNotMatch(result.question, /synthetic-message-id|synthetic-draft-id/);
     assert.equal(result.action, approvalTitle(proposal.action).title);
-    assert.match(result.action, /^Eliminar\b/);
+    assert.match(result.action, /^Delete\b/);
     const nodes = markdownNodes(result.question);
     assert.ok(nodes.some((node) => node.type === 'inlineCode' && node.value === subject));
     assert.equal(

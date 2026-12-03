@@ -100,7 +100,7 @@ node soul/apply.mjs
 
 ## Negocio: perfil y panel
 
-Negocio es la segunda página del menú izquierdo y tiene dos pestañas: Resumen y Perfil.
+Negocio (Business en inglés) es la segunda página del menú izquierdo y tiene dos pestañas: Resumen y Perfil (Overview y Profile).
 
 **Resumen** es un panel con tarjetas. Hay siete:
 
@@ -128,15 +128,23 @@ El código vive en [`soul/features/business-profile/`](soul/features/business-pr
 
 Si una actualización mueve un ancla, `node soul/apply.mjs` termina con error y nombra el archivo, `soul/sync.sh` deja todo como estaba y GitHub te avisa por correo. Abre ese archivo, busca dónde quedó el texto y corrige el ancla en `soul/features/business-profile/hooks.mjs`. Luego corre `node soul/apply.mjs`.
 
-## La app en español
+## Idiomas: inglés y español
 
-La app muestra en español la navegación, la página Negocio, las tarjetas de aprobación y la bienvenida (onboarding). El resto de las pantallas sigue en inglés por ahora.
+La app está en inglés y en español. La primera vez se abre en el idioma del navegador (español si el navegador está en español, inglés en los demás casos). Para cambiarlo, usa el botón English / Español del menú izquierdo, junto a Ajustes. La elección queda guardada en ese navegador.
 
-- Los textos de Negocio están escritos en español directamente en [`soul/features/business-profile/`](soul/features/business-profile).
-- Los demás se traducen sobre el código base con [`soul/features/spanish/es.mjs`](soul/features/spanish/es.mjs): por cada archivo, una lista de pares `[texto en inglés, texto en español]`. `soul/apply.mjs` los aplica al final, después de la marca. Incluye también las pruebas del código base que comprueban esos textos.
-- Los botones de aprobación de apps externas (por ejemplo «Send» de Gmail) se traducen con un pequeño diccionario de verbos en el mismo archivo. El título de la acción viene de la app y queda en inglés.
+Por ahora están en los dos idiomas el menú, la página Negocio, las tarjetas de aprobación y la bienvenida (onboarding). Las demás pantallas siguen solo en inglés.
 
-Si una actualización cambia un texto traducido, `node soul/apply.mjs` no se detiene: muestra un aviso con el archivo y el texto, y ese texto queda en inglés hasta que corrijas el par en `es.mjs`. Para traducir otra pantalla, agrega su archivo y sus pares a `es.mjs` y corre `node soul/apply.mjs`.
+Cómo funciona:
+
+- En el código, los textos se quedan en inglés y pasan por `t('Texto en inglés')`. En español, `t()` busca la traducción en [`soul/features/i18n/i18n-es.ts`](soul/features/i18n/i18n-es.ts). Si un texto no está, se muestra en inglés.
+- `t()` acepta valores: `t('Step {step} of {total}', { step: 2, total: 5 })`. La traducción usa las mismas llaves.
+- Lo que ve el agente (títulos de aprobación, nombres de páginas, respuestas del onboarding guardadas en su memoria) sigue en inglés. Solo cambia lo que se muestra.
+- Negocio usa `t()` directamente en [`soul/features/business-profile/`](soul/features/business-profile). En el resto del código base, [`soul/features/i18n/edits.mjs`](soul/features/i18n/edits.mjs) pone `t()` sobre cada texto con pares `[buscar, reemplazo]`, y `soul/apply.mjs` los aplica al final.
+- La prueba `tests/i18n.test.ts` falla si un texto con `t()` no tiene traducción o si una traducción pierde una llave.
+
+Si una actualización cambia uno de esos textos, `node soul/apply.mjs` no se detiene: avisa con el archivo y el texto, y ese texto queda solo en inglés hasta que corrijas el par en `edits.mjs`.
+
+Para traducir otra pantalla: agrega sus pares a `edits.mjs`, las traducciones a `i18n-es.ts` y corre `node soul/apply.mjs`. Para agregar otro idioma, crea su archivo junto a `i18n-es.ts` y agrégalo a `languages` en `i18n.ts`.
 
 ## Mantenerlo al día
 
