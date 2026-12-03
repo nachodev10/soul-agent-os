@@ -143,7 +143,7 @@ export const spanish = {
     ['May have run', 'Puede que se haya ejecutado'],
     [
       "{app || 'The app'} didn’t confirm it, and Soul won’t retry it. Check {app || 'the app'}{' '}\n        before trying again.",
-      "{app || 'La app'} no lo confirmó y Soul no lo reintentará. Revisa {app || 'la app'}{' '}\n        antes de volver a intentarlo.",
+      "{app || 'La app'} no lo confirmó y Soul no lo reintentará. Revisa {app || 'la app'} antes de\n        volver a intentarlo.",
     ],
     ["? 'No' : 'Cancel')", "? 'No' : 'Cancelar')"],
     ["'Skip this step', 'Stop the task'", "'Omitir este paso', 'Detener la tarea'"],
@@ -321,7 +321,10 @@ export const spanish = {
     ["'Try again'", "'Intentar de nuevo'"],
     ["'Reconnect'\n", "'Reconectar'\n"],
     ['Disconnection wasn’t confirmed.', 'No se confirmó la desconexión.'],
-    ["'Checking…' : 'Retry disconnection'", "'Revisando…' : 'Reintentar la desconexión'"],
+    [
+      "'Checking…' : 'Retry disconnection'",
+      "'Revisando…'\n                        : 'Reintentar la desconexión'",
+    ],
     [
       'void reload()}>\n              Try again',
       'void reload()}>\n              Intentar de nuevo',
@@ -378,7 +381,7 @@ export const spanish = {
     ],
     [
       'This model also decides when I ask before acting. Small models can get that wrong.',
-      'Este modelo también decide cuándo pregunto antes de actuar. Los modelos pequeños pueden equivocarse.',
+      'Este modelo también decide cuándo pregunto antes de actuar. Los modelos pequeños pueden\n        equivocarse.',
     ],
     [
       "'Sign in with ChatGPT' : 'Sign in to OpenRouter'",
@@ -438,7 +441,7 @@ export const spanish = {
     ],
     [
       'I work with most AI providers. Which one do you want me to use? You can change it later.',
-      'Trabajo con la mayoría de los proveedores de IA. ¿Cuál quieres que use? Puedes cambiarlo después.',
+      'Trabajo con la mayoría de los proveedores de IA. ¿Cuál quieres que use? Puedes cambiarlo\n            después.',
     ],
     ["'Trying again…' : 'Try again'", "'Reintentando…' : 'Intentar de nuevo'"],
     ['<p className="ob-brain-wait">Loading…</p>', '<p className="ob-brain-wait">Cargando…</p>'],
@@ -472,7 +475,7 @@ export const spanish = {
     ],
     [
       "{choice.tab && ' Keep this tab open.'} Change it anytime in Settings.",
-      "{choice.tab && ' Mantén esta pestaña abierta.'} Puedes cambiarlo cuando quieras en Ajustes.",
+      "{choice.tab && ' Mantén esta pestaña abierta.'} Puedes cambiarlo cuando quieras en\n            Ajustes.",
     ],
   ],
   'src/web/pages/onboarding/steps/privacy.tsx': [
@@ -482,11 +485,11 @@ export const spanish = {
     ],
     [
       'I can send our conversations, including what I read and do, to the Soul team at n8n so\n            they can see where I go wrong. I remove the personal details I can recognize first. Kept\n            14 days, never used to train AI.',
-      'Puedo enviar nuestras conversaciones, incluido lo que leo y hago, al equipo de Soul en n8n\n            para que vean dónde me equivoco. Antes quito los datos personales que reconozco. Se\n            guardan 14 días y nunca se usan para entrenar IA.',
+      'Puedo enviar nuestras conversaciones, incluido lo que leo y hago, al equipo de Soul en\n            n8n para que vean dónde me equivoco. Antes quito los datos personales que reconozco. Se\n            guardan 14 días y nunca se usan para entrenar IA.',
     ],
     [
       "{traces ? 'I also share' : 'I share'} basic usage data, including your About you choices\n            and the screens you open, but never your messages or screen recordings. You can turn it\n            off in Settings.",
-      "{traces ? 'También comparto' : 'Comparto'} datos básicos de uso, incluidas tus respuestas de\n            Sobre ti y las pantallas que abres, pero nunca tus mensajes ni grabaciones de pantalla.\n            Puedes desactivarlo en Ajustes.",
+      "{traces ? 'También comparto' : 'Comparto'} datos básicos de uso, incluidas tus\n            respuestas de Sobre ti y las pantallas que abres, pero nunca tus mensajes ni grabaciones\n            de pantalla. Puedes desactivarlo en Ajustes.",
     ],
     ['Not now', 'Ahora no'],
     ['Share traces', 'Compartir registros'],
@@ -497,7 +500,7 @@ export const spanish = {
     ["'Tick the box to sign up for updates.'", "'Marca la casilla para recibir novedades.'"],
     [
       '<strong>Stay up to date.</strong> Leave your email for updates about Soul and other\n                n8n products.',
-      '<strong>Mantente al día.</strong> Deja tu correo para recibir novedades de Soul y otros\n                productos de n8n.',
+      '<strong>Mantente al día.</strong> Deja tu correo para recibir novedades de Soul y\n                otros productos de n8n.',
     ],
     [
       'Join the Soul community on Discord or the forum.',
