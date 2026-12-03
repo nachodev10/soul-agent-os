@@ -150,7 +150,7 @@ export function createWhatsAppLinkedTransport(options: {
     });
     writes = pending.catch((cause) => {
       if (!closed && !halted)
-        stop('failed', 'Nod could not save the WhatsApp device keys. Select Reconnect.', cause);
+        stop('failed', 'Soul could not save the WhatsApp device keys. Select Reconnect.', cause);
     });
     return pending;
   }
@@ -499,7 +499,7 @@ export function createWhatsAppLinkedTransport(options: {
         })
         .catch((cause) => {
           if (!closed && !halted)
-            stop('failed', 'Nod could not read a WhatsApp message. Select Reconnect.', cause);
+            stop('failed', 'Soul could not read a WhatsApp message. Select Reconnect.', cause);
         })
         .finally(() => {
           queued -= messages.length;
@@ -552,7 +552,7 @@ export function createWhatsAppLinkedTransport(options: {
           void clearSaved().catch(() => {
             stop(
               'failed',
-              'Nod could not remove the signed-out WhatsApp device keys. Select Reconnect.',
+              'Soul could not remove the signed-out WhatsApp device keys. Select Reconnect.',
             );
           });
         } else if (
@@ -577,18 +577,18 @@ export function createWhatsAppLinkedTransport(options: {
           stop(
             'failed',
             versionChecked
-              ? 'WhatsApp turned down this version of Nod (405). Update Nod, then select Reconnect.'
-              : 'WhatsApp turned down this version of Nod (405). Nod could not check the current WhatsApp version at web.whatsapp.com. Check the internet connection or firewall, then select Reconnect.',
+              ? 'WhatsApp turned down this version of Soul (405). Update Soul, then select Reconnect.'
+              : 'WhatsApp turned down this version of Soul (405). Soul could not check the current WhatsApp version at web.whatsapp.com. Check the internet connection or firewall, then select Reconnect.',
           );
         } else {
           if (code !== 405) refused = 0;
-          state.error = `WhatsApp disconnected${Number.isInteger(code) ? ` (${code})` : ''}. Nod is trying to reconnect.`;
+          state.error = `WhatsApp disconnected${Number.isInteger(code) ? ` (${code})` : ''}. Soul is trying to reconnect.`;
           channel.error = state.error;
           clearTimeout(reconnect);
           reconnect = setTimeout(
             () =>
               void connect().catch((cause) =>
-                stop('failed', 'Nod could not reconnect to WhatsApp. Select Reconnect.', cause),
+                stop('failed', 'Soul could not reconnect to WhatsApp. Select Reconnect.', cause),
               ),
             Math.min(60_000, 1000 * 2 ** Math.min(attempt++, 6)),
           );
@@ -643,7 +643,7 @@ export function createWhatsAppLinkedTransport(options: {
           void clearSaved().catch(() => {
             stop(
               'failed',
-              'Nod could not remove the expired WhatsApp device keys. Select Reconnect.',
+              'Soul could not remove the expired WhatsApp device keys. Select Reconnect.',
             );
           });
         }, 5 * 60_000);
@@ -654,7 +654,7 @@ export function createWhatsAppLinkedTransport(options: {
       if (!closed && !halted)
         stop(
           'failed',
-          'Nod could not start the saved WhatsApp connection. Select Reconnect.',
+          'Soul could not start the saved WhatsApp connection. Select Reconnect.',
           cause,
         );
     });
@@ -910,7 +910,7 @@ export function createWhatsAppLinkedTransport(options: {
         try {
           await clearSaved();
         } catch (cause) {
-          stop('failed', 'Nod could not remove the WhatsApp device keys.', cause);
+          stop('failed', 'Soul could not remove the WhatsApp device keys.', cause);
           throw cause;
         }
         channel.available = false;

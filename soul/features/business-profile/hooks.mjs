@@ -1,0 +1,285 @@
+export function applyBusinessProfileHooks(edit) {
+  const toolText =
+    '\\nbusiness_profile_get {} reads the business profile, its revision, sources and photos. business_profile_update {revision, changes:{path:value|null}, urls?:{path:url}} proposes changes to the revision you read; each path is section.field, such as identity.name or contact.phone; legal fields need the url of the page they came from. business_profile_add_photo {workspaceFile, caption?, sourceUrl?} adds a downloaded image. Never invent details; leave a field empty when no page states it.';
+  const dashboardToolText =
+    '\\nbusiness_dashboard_get {} reads the business dashboard layout, its revision and the catalog of cards with one line each. business_dashboard_update {revision, widgets:[{id, size:small|wide}]} proposes a new layout to the revision you read: cards in order, ids only from the catalog, each once, at most 7.';
+  const presentationTitles =
+    "  ['NOD_business_profile_update', 'Update the business profile'],\n  ['NOD_business_profile_add_photo', 'Add a business photo'],\n";
+  const presentationTarget = `    if (action === 'NOD_business_profile_update')
+      return Object.keys((args.changes ?? {}) as Record<string, unknown>).join(', ');
+    if (action === 'NOD_business_profile_add_photo')
+      return typeof args.caption === 'string' && args.caption.trim()
+        ? quoted(args.caption.trim())
+        : 'photo';
+`;
+  const dashboardTitle = "  ['NOD_business_dashboard_update', 'Update the business dashboard'],\n";
+  const dashboardTarget = `    if (action === 'NOD_business_dashboard_update')
+      return (
+        (layoutSchema.shape.widgets.safeParse(args.widgets).data ?? [])
+          .map(({ id, size }) => \`\${widgetCatalog[id].title}\${size === 'wide' ? ' (wide)' : ''}\`)
+          .join(', ') || 'no cards'
+      );
+`;
+  const presentationImport =
+    "import { layoutSchema, widgetCatalog } from '../shared/business-dashboard.ts';";
+  const importLine = "import { createBusinessProfile } from './business-profile.ts';";
+  const createLine = '  const businessProfile = createBusinessProfile({ pool, ownerId, memory });';
+  const routesLine = '  businessProfile.registerRoutes(app);';
+  const agentImportLine = "import { createBusinessAgent } from './business-profile-agent.ts';";
+  const agentLine = '  const businessAgent = createBusinessAgent({';
+  const agentCreate = `${agentLine}
+    profile: businessProfile,
+    trust: () => trust,
+    approvals: () => approvals,
+    readWorkspaceFile: (turn, path, maxBytes) =>
+      workspace.readArtifact(turn.threadId, path, maxBytes, 'attachment'),
+  });
+`;
+  const agentRequest = "        if (action.startsWith('business_profile_'))\n";
+  const agentRequestCall = `${agentRequest}          return businessAgent.request(action, args, { turn, provenance, signal, admit });
+`;
+  const agentExecute =
+    '                      ? businessDashboardAgent.execute(action, args, client)\n';
+  const agentExecuteCall = `            : action === 'NOD_limits_update' || action.startsWith('NOD_business_')
+              ? withTurnLock(turnLock, (client) =>
+                  action === 'NOD_limits_update'
+                    ? ledger.setLimits(args, 'agent', client)
+                    : action.startsWith('NOD_business_dashboard_')
+${agentExecute}                      : businessAgent.execute(action, args, provenance, client),
+                )
+`;
+  const dashboardAgentImportLine =
+    "import { createBusinessDashboardAgent } from './business-dashboard-agent.ts';";
+  const dashboardAgentLine = '  const businessDashboardAgent = createBusinessDashboardAgent({';
+  const dashboardAgentCreate = `${dashboardAgentLine}
+    dashboard: businessDashboard,
+    trust: () => trust,
+    approvals: () => approvals,
+  });
+`;
+  const dashboardAgentRequest = "        if (action.startsWith('business_dashboard_'))\n";
+  const dashboardAgentRequestCall = `${dashboardAgentRequest}          return businessDashboardAgent.request(action, args, { turn, provenance, signal, admit });
+`;
+  const dashboardImportLine = "import { createBusinessDashboard } from './business-dashboard.ts';";
+  const dashboardLine = '  const businessDashboard = createBusinessDashboard({';
+  const dashboardCreate = `${dashboardLine}
+    pool,
+    ownerId,
+    profile: businessProfile,
+    sources: {
+      openTasks: async () => {
+        const [list, done] = await Promise.all([
+          tasks.read(),
+          pool.query<{ count: number }>(
+            "SELECT count(*)::int AS count FROM tasks WHERE owner_id=$1 AND state='done' AND closed_at>now()-interval '7 days'",
+            [ownerId],
+          ),
+        ]);
+        const open = list.filter((task) => task.status !== 'done' && task.status !== 'cancelled');
+        return {
+          open: open.length,
+          waiting: open.filter((task) => task.status === 'needs_you').length,
+          doneLast7Days: done.rows[0]?.count ?? 0,
+        };
+      },
+      schedules: async () => {
+        const active = (await personal.listSchedules()).filter((schedule) => schedule.enabled);
+        const next = active
+          .flatMap((schedule) =>
+            schedule.nextRun ? [{ title: schedule.title, at: schedule.nextRun }] : [],
+          )
+          .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];
+        return { active: active.length, next: next ?? null };
+      },
+      approvals: async () => {
+        const { rows } = await pool.query<{ count: number }>(
+          \`SELECT count(*)::int AS count FROM approvals a
+           JOIN turns u ON u.id=a.turn_id AND u.owner_id=a.owner_id
+           WHERE a.owner_id=$1 AND a.status='pending' AND u.status IN ('running','waiting')\`,
+          [ownerId],
+        );
+        return { pending: rows[0]?.count ?? 0 };
+      },
+      spend: async () => {
+        const view = await ledger.read();
+        return { monthUsd: view.month.spentUsd, limitUsd: view.limit?.monthlyUsd ?? null };
+      },
+      activity: async (limit) =>
+        (await ledger.within({}, limit)).entries.map(({ at, title, source }) => ({
+          at,
+          title,
+          source,
+        })),
+    },
+  });
+  await businessDashboard.initialize();
+`;
+  const dashboardRoutesLine = '  businessDashboard.registerRoutes(app);';
+  const agentValidate = `      if (action.startsWith('NOD_business_profile_')) businessAgent.validate(action, args);
+      else if (action.startsWith('NOD_business_dashboard_'))
+        businessDashboardAgent.validate(action, args);
+`;
+  edit('src/runtime/tools.ts', [
+    [
+      "  'bug_report_send',\n] as const;\n",
+      "  'bug_report_send',\n  'business_profile_get',\n  'business_profile_update',\n  'business_profile_add_photo',\n  'business_dashboard_get',\n  'business_dashboard_update',\n] as const;\n",
+      "  'business_dashboard_get',\n",
+    ],
+    [
+      'and only after they reply to send it.",\n',
+      `and only after they reply to send it.${toolText}${dashboardToolText}",\n`,
+      dashboardToolText,
+    ],
+  ]);
+  edit('src/server/action-presentation.ts', [
+    [
+      "  ['NOD_limits_update', 'Change spending limits'],\n",
+      `${presentationTitles}  ['NOD_limits_update', 'Change spending limits'],\n`,
+      presentationTitles,
+    ],
+    [
+      "    if (action === 'NOD_limits_update')\n      return [\n",
+      `${presentationTarget}    if (action === 'NOD_limits_update')\n      return [\n`,
+      presentationTarget,
+    ],
+    [
+      "  ['NOD_limits_update', 'Change spending limits'],\n",
+      `${dashboardTitle}  ['NOD_limits_update', 'Change spending limits'],\n`,
+      dashboardTitle,
+    ],
+    [
+      "    if (action === 'NOD_limits_update')\n      return [\n",
+      `${dashboardTarget}    if (action === 'NOD_limits_update')\n      return [\n`,
+      dashboardTarget,
+    ],
+    [
+      "import { z } from 'zod';\n",
+      `import { z } from 'zod';\n${presentationImport}\n`,
+      presentationImport,
+    ],
+  ]);
+  edit('src/server/composition.ts', [
+    [
+      "import { createPostgresObjectStore } from './object-storage.ts';\n",
+      `import { createPostgresObjectStore } from './object-storage.ts';\n${importLine}\n`,
+      importLine,
+    ],
+    [
+      "import { createPostgresObjectStore } from './object-storage.ts';\n",
+      `import { createPostgresObjectStore } from './object-storage.ts';\n${agentImportLine}\n`,
+      agentImportLine,
+    ],
+    [
+      "import { createPostgresObjectStore } from './object-storage.ts';\n",
+      `import { createPostgresObjectStore } from './object-storage.ts';\n${dashboardImportLine}\n`,
+      dashboardImportLine,
+    ],
+    [
+      "import { createPostgresObjectStore } from './object-storage.ts';\n",
+      `import { createPostgresObjectStore } from './object-storage.ts';\n${dashboardAgentImportLine}\n`,
+      dashboardAgentImportLine,
+    ],
+    [
+      '  const onboardingProfile = createOnboardingProfile({\n',
+      `${createLine}\n  await businessProfile.initialize();\n  const onboardingProfile = createOnboardingProfile({\n`,
+      createLine,
+    ],
+    [
+      '  await businessProfile.initialize();\n',
+      `  await businessProfile.initialize();\n${agentCreate}`,
+      agentLine,
+    ],
+    [
+      '  const onboardingProfile = createOnboardingProfile({\n',
+      `${dashboardCreate}  const onboardingProfile = createOnboardingProfile({\n`,
+      dashboardLine,
+    ],
+    [
+      '  const onboardingProfile = createOnboardingProfile({\n',
+      `${dashboardAgentCreate}  const onboardingProfile = createOnboardingProfile({\n`,
+      dashboardAgentLine,
+    ],
+    [
+      "        if (action === 'limits_update') {\n",
+      `${agentRequestCall}        if (action === 'limits_update') {\n`,
+      agentRequest,
+    ],
+    [
+      "        if (action === 'limits_update') {\n",
+      `${dashboardAgentRequestCall}        if (action === 'limits_update') {\n`,
+      dashboardAgentRequest,
+    ],
+    [
+      "            : action === 'NOD_limits_update'\n              ? withTurnLock(turnLock, (client) => ledger.setLimits(args, 'agent', client))\n",
+      agentExecuteCall,
+      agentExecute,
+    ],
+    [
+      "      if (action === 'NOD_limits_update') limitsInput.parse(args);\n",
+      `${agentValidate}      else if (action === 'NOD_limits_update') limitsInput.parse(args);\n`,
+      agentValidate,
+    ],
+    [
+      '  onboardingProfile.registerRoutes(app);\n',
+      `  onboardingProfile.registerRoutes(app);\n${routesLine}\n`,
+      routesLine,
+    ],
+    [
+      '  onboardingProfile.registerRoutes(app);\n',
+      `  onboardingProfile.registerRoutes(app);\n${dashboardRoutesLine}\n`,
+      dashboardRoutesLine,
+    ],
+  ]);
+  const settingsActions =
+    "  'NOD_business_profile_update',\n  'NOD_business_profile_add_photo',\n  'NOD_business_dashboard_update',\n";
+  edit('src/server/trust-basis.ts', [
+    [
+      "  'NOD_schedule_cancel',\n  'NOD_limits_update',\n  'NOD_bug_report_send',\n",
+      `  'NOD_schedule_cancel',\n${settingsActions}  'NOD_limits_update',\n  'NOD_bug_report_send',\n`,
+      settingsActions,
+    ],
+  ]);
+  edit('src/server/trust-jev.ts', [
+    [
+      "  'NOD_schedule_cancel',\n  'NOD_limits_update',\n  'NOD_notification_preferences_update',\n",
+      `  'NOD_schedule_cancel',\n${settingsActions}  'NOD_limits_update',\n  'NOD_notification_preferences_update',\n`,
+      settingsActions,
+    ],
+  ]);
+  const businessPage = '  "/business": "Business",\n';
+  edit('src/shared/app-pages.json', [
+    ['  "/": "Chat",\n', `  "/": "Chat",\n${businessPage}`, businessPage],
+  ]);
+  const navigationImport = "import { Building2 } from 'lucide-react';";
+  const businessItem = "  { path: '/business', label: 'Business', key: '2', icon: Building2 },";
+  edit('src/web/lib/navigation.ts', [
+    [
+      /^(import \{[^}]*\} from '\.\.\/components\/icons';\n)/,
+      `$1${navigationImport}\n`,
+      navigationImport,
+    ],
+    [
+      "  { path: '/tasks', label: 'Scheduled', key: '2', icon: CalendarClock },\n  { path: '/apps', label: 'Apps', key: '3', icon: Blocks },\n  { path: '/channels', label: 'Channels', key: '4', icon: Send },\n  { path: '/usage', label: 'Usage', key: '5', icon: Gauge },\n  { path: '/vault', label: 'Vault', key: '6', icon: Vault },\n",
+      `${businessItem}\n  { path: '/tasks', label: 'Scheduled', key: '3', icon: CalendarClock },\n  { path: '/apps', label: 'Apps', key: '4', icon: Blocks },\n  { path: '/channels', label: 'Channels', key: '5', icon: Send },\n  { path: '/usage', label: 'Usage', key: '6', icon: Gauge },\n  { path: '/vault', label: 'Vault', key: '7', icon: Vault },\n`,
+      businessItem,
+    ],
+  ]);
+  const appImport = "import { Business } from './pages/business-hub';";
+  const appRoute = "{path === '/business' && <Business onAsk={askInChat} />}";
+  edit('src/web/app.tsx', [
+    [
+      "import { Apps } from './pages/apps';\n",
+      `import { Apps } from './pages/apps';\n${appImport}\n`,
+      appImport,
+    ],
+    [
+      "            {path === '/apps' && (\n",
+      `            ${appRoute}\n            {path === '/apps' && (\n`,
+      appRoute,
+    ],
+  ]);
+  const cssImport = "import './pages/business.css';";
+  edit('src/web/main.tsx', [
+    ["import './soul-theme.css';\n", `${cssImport}\nimport './soul-theme.css';\n`, cssImport],
+  ]);
+}
