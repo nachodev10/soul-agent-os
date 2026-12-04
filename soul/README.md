@@ -80,23 +80,43 @@ Abre la dirección que muestra la terminal.
 
 Todo lo propio de Soul vive en la carpeta [`soul/`](soul). El resto del repositorio es el código base, que se actualiza solo.
 
-| Archivo                                                    | Qué es                                                                |
-| ---------------------------------------------------------- | --------------------------------------------------------------------- |
-| [`soul/brand.json`](soul/brand.json)                       | Nombre, logo en texto, colores y repositorio                          |
-| [`soul/theme.css`](soul/theme.css)                         | El tema visual: cielo, tarjetas esmeriladas y tipografías             |
-| [`soul/standalone.css`](soul/standalone.css)               | El mismo estilo para las páginas sueltas (inicio de sesión, conexión) |
-| [`soul/fonts/`](soul/fonts), [`soul/assets/`](soul/assets) | Tipografías e íconos                                                  |
-| [`soul/apply.mjs`](soul/apply.mjs)                         | Aplica la marca sobre el código base                                  |
-| [`soul/sync.sh`](soul/sync.sh)                             | Trae la última versión del código base y vuelve a aplicar la marca    |
-| [`soul/build-mac.sh`](soul/build-mac.sh)                   | Arma la app de Mac y su instalador `.dmg`                             |
-| [`soul/publish.sh`](soul/publish.sh)                       | Publica la web y el instalador en el repositorio público              |
-| [`soul/site/`](soul/site)                                  | La página web de Soul                                                 |
+| Archivo                                                                     | Qué es                                                                |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [`soul/brand.json`](soul/brand.json)                                        | Nombre, logo en texto, colores y repositorio                          |
+| [`soul/theme.css`](soul/theme.css)                                          | El tema visual: cielo, tarjetas esmeriladas y tipografías             |
+| [`soul/standalone.css`](soul/standalone.css)                                | El mismo estilo para las páginas sueltas (inicio de sesión, conexión) |
+| [`soul/fonts/`](soul/fonts), [`soul/assets/`](soul/assets)                  | Tipografías e íconos                                                  |
+| [`soul/apply.mjs`](soul/apply.mjs)                                          | Aplica la marca sobre el código base                                  |
+| [`soul/sync.sh`](soul/sync.sh)                                              | Trae la última versión del código base y vuelve a aplicar la marca    |
+| [`soul/patches/`](soul/patches), [`soul/make-patch.sh`](soul/make-patch.sh) | Cambios de lógica en el código base, guardados como parches           |
+| [`soul/build-mac.sh`](soul/build-mac.sh)                                    | Arma la app de Mac y su instalador `.dmg`                             |
+| [`soul/publish.sh`](soul/publish.sh)                                        | Publica la web y el instalador en el repositorio público              |
+| [`soul/site/`](soul/site)                                                   | La página web de Soul                                                 |
 
-**Regla de oro:** no edites archivos fuera de `soul/`. Cada actualización los reemplaza. Si algo debe cambiar, cámbialo en `soul/` y corre:
+**Regla de oro:** no dejes cambios sueltos fuera de `soul/`. Cada actualización reemplaza esos archivos. Todo cambio vive en `soul/` y se aplica con:
 
 ```bash
 node soul/apply.mjs
 ```
+
+Hay dos formas de cambiar el código base desde `soul/`:
+
+- **Agregar** (archivos nuevos, una línea junto a un texto conocido): con anclas en `soul/apply.mjs` o en el `hooks.mjs` de cada función, como hace Negocio.
+- **Cambiar lógica que ya existe** (una consulta, una condición): con un parche en `soul/patches/`.
+
+### Parches
+
+Para crear uno, cambia los archivos del código base a mano, pruébalos y guarda el cambio:
+
+```bash
+soul/make-patch.sh 010-nombre-corto src/server/archivo.ts
+git checkout HEAD -- src/server/archivo.ts
+node soul/apply.mjs
+```
+
+El número del nombre fija el orden. `apply.mjs` aplica los parches al final, después de la marca y las anclas, así que créalos sobre el código ya marcado. Un parche ya aplicado se salta, así que correrlo dos veces no cambia nada.
+
+Si una actualización de Nod cambió otras partes del mismo archivo, el parche entra igual con una fusión de 3 vías. Si cambió las mismas líneas, `apply.mjs` termina con error y nombra el parche, y `soul/sync.sh` deja todo como estaba. Para arreglarlo, corre `node soul/apply.mjs` en tu computador, resuelve las marcas de conflicto en el archivo y vuelve a guardar el parche con `soul/make-patch.sh`.
 
 ## Negocio: perfil y panel
 
