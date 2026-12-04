@@ -1,9 +1,34 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import {
+  ArrowRight,
+  CalendarClock,
+  ClipboardList,
+  Clock,
+  FileText,
+  History,
+  ListChecks,
+  MapPin,
+  Receipt,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Store,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 import { PageTitle } from '../components/page-title';
 import { Tabs } from '../components/tabs';
 import { Button, Loading, Notice } from '../components/ui';
 import { usePageData } from '../hooks/use-page-data';
 import { api, ApiError, errorMessage } from '../lib/api';
+import { navigate } from '../lib/navigation';
 import { formatDateTime, useDateFormat, type DateFormat } from '../lib/date-format';
 import { money } from '../lib/money';
 import { cn } from '../lib/utils';
@@ -35,6 +60,45 @@ type Tab = 'overview' | 'profile' | 'gallery' | 'team';
 
 const arrangeText =
   'Propose a layout for my business dashboard that fits my business profile, using your dashboard tools, and explain why you chose it.';
+
+const widgetIcons: Record<WidgetId, LucideIcon> = {
+  pending_approvals: ShieldCheck,
+  profile_completeness: ClipboardList,
+  open_tasks: ListChecks,
+  upcoming_schedules: CalendarClock,
+  month_spend: Wallet,
+  recent_activity: History,
+  business_card: Store,
+  automations: Sparkles,
+};
+
+const automationIcons: Record<AutomationId, LucideIcon> = {
+  overdue_invoices: Receipt,
+  review_replies: Star,
+  weekly_report: FileText,
+};
+
+function Meter({ value, max }: { value: number; max: number }) {
+  const ratio = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+  return (
+    <span
+      className={cn('business-meter', ratio >= 0.8 && 'business-meter-high')}
+      aria-hidden="true"
+      style={{ '--meter': ratio } as CSSProperties}
+    >
+      <span />
+    </span>
+  );
+}
+
+function LinkAction({ children, onClick }: { children: ReactNode; onClick(): void }) {
+  return (
+    <button type="button" className="business-widget-link" onClick={onClick}>
+      {children}
+      <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
+    </button>
+  );
+}
 
 function plural(count: number, one: string, many: string) {
   return t(count === 1 ? one : many, { count });
@@ -106,8 +170,15 @@ function Automations({
         {card.items.map((item) => {
           const template = automationTemplates[item.id];
           const missing = item.missing.map((path) => t(needLabels[path] ?? path));
+          const Icon = automationIcons[item.id] ?? Sparkles;
           return (
-            <li key={item.id}>
+            <li
+              key={item.id}
+              className={cn(item.scheduleId && item.enabled && 'business-automation-on')}
+            >
+              <span className="business-automation-icon" aria-hidden="true">
+                <Icon size={18} strokeWidth={1.75} />
+              </span>
               <div>
                 <strong>
                   {t(template.title)}
@@ -130,7 +201,12 @@ function Automations({
                 </span>
               </div>
               {item.scheduleId ? (
-                <span className="business-automation-state">
+                <span
+                  className={cn(
+                    'business-automation-state',
+                    item.enabled && 'business-automation-state-on',
+                  )}
+                >
                   {item.enabled ? t('On') : t('Paused')}
                 </span>
               ) : (
@@ -174,21 +250,41 @@ function WidgetBody({
   switch (id) {
     case 'pending_approvals': {
       const { pending } = data as WidgetData['pending_approvals'];
-      if (!pending) return <Empty>{t('Nothing waiting for you')}</Empty>;
-      return <Figure value={pending} label={t('waiting for your approval')} />;
+      if (!pending)
+        return (
+          <p className="business-widget-calm">
+            <span aria-hidden="true" />
+            {t('Nothing waiting for you')}
+          </p>
+        );
+      return (
+        <>
+          <Figure value={pending} label={t('waiting for your approval')} />
+          <div className="business-widget-foot">
+            <Button type="button" size="sm" onClick={() => navigate('/')}>
+              {t('Review in chat')}
+            </Button>
+          </div>
+        </>
+      );
     }
     case 'profile_completeness': {
       const { filled, total, photos } = data as WidgetData['profile_completeness'];
       return (
         <>
           <Figure
-            value={t('{filled} of {total} fields', { filled, total })}
-            label={plural(photos, '{count} photo', '{count} photos')}
+            value={`${total ? Math.round((filled / total) * 100) : 0}%`}
+            label={t('complete')}
           />
-          <div>
-            <Button type="button" variant="outline" size="sm" onClick={onProfile}>
+          <Meter value={filled} max={total} />
+          <p className="business-widget-note">
+            {t('{filled} of {total} fields', { filled, total })} ·{' '}
+            {plural(photos, '{count} photo', '{count} photos')}
+          </p>
+          <div className="business-widget-foot">
+            <LinkAction onClick={onProfile}>
               {filled === total ? t('View profile') : t('Complete profile')}
-            </Button>
+            </LinkAction>
           </div>
         </>
       );
@@ -211,6 +307,9 @@ function WidgetBody({
               .filter(Boolean)
               .join(' · ') || t('Soul is on it')}
           </p>
+          <div className="business-widget-foot">
+            <LinkAction onClick={() => navigate('/tasks')}>{t('View tasks')}</LinkAction>
+          </div>
         </>
       );
     }
@@ -232,10 +331,15 @@ function WidgetBody({
     case 'month_spend': {
       const { monthUsd, limitUsd } = data as WidgetData['month_spend'];
       return (
-        <Figure
-          value={money(monthUsd)}
-          label={limitUsd === null ? undefined : t('of {limit} limit', { limit: money(limitUsd) })}
-        />
+        <>
+          <Figure
+            value={money(monthUsd)}
+            label={
+              limitUsd === null ? undefined : t('of {limit} limit', { limit: money(limitUsd) })
+            }
+          />
+          {limitUsd !== null && <Meter value={monthUsd} max={limitUsd} />}
+        </>
       );
     }
     case 'recent_activity': {
@@ -246,6 +350,7 @@ function WidgetBody({
         <ul className="business-activity">
           {items.map((item, index) => (
             <li key={`${item.at}-${index}`}>
+              <span className="business-activity-dot" aria-hidden="true" />
               <span>{item.title}</span>
               <time dateTime={item.at}>{formatDateTime(item.at, format)}</time>
             </li>
@@ -255,9 +360,10 @@ function WidgetBody({
     }
     case 'business_card': {
       const card = data as WidgetData['business_card'];
-      const lines = (['industry', 'address', 'hours'] as const).flatMap((field) =>
+      const lines = (['address', 'hours'] as const).flatMap((field) =>
         card[field] ? [{ field, text: card[field] }] : [],
       );
+      const lineIcons = { address: MapPin, hours: Clock };
       if (!card.name && !lines.length)
         return (
           <>
@@ -271,10 +377,28 @@ function WidgetBody({
         );
       return (
         <div className="business-widget-card">
-          {card.name && <strong>{card.name}</strong>}
-          {lines.map(({ field, text }) => (
-            <span key={field}>{text}</span>
-          ))}
+          <div className="business-widget-card-head">
+            <span className="business-monogram" aria-hidden="true">
+              {(card.name ?? card.industry ?? '?').trim().charAt(0).toUpperCase()}
+            </span>
+            <div>
+              {card.name && <strong>{card.name}</strong>}
+              {card.industry && <span>{card.industry}</span>}
+            </div>
+          </div>
+          {lines.length > 0 && (
+            <ul>
+              {lines.map(({ field, text }) => {
+                const Icon = lineIcons[field];
+                return (
+                  <li key={field}>
+                    <Icon size={15} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{text}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       );
     }
@@ -297,14 +421,25 @@ function Attention({ items, onProfile }: { items: AttentionItem[]; onProfile(): 
       {items.map((item) =>
         item.kind === 'approvals' ? (
           <li key={item.kind}>
-            {plural(
-              item.count,
-              '{count} action is waiting for your approval.',
-              '{count} actions are waiting for your approval.',
-            )}
+            <span className="business-attention-icon" aria-hidden="true">
+              <ShieldCheck size={18} strokeWidth={1.75} />
+            </span>
+            <span>
+              {plural(
+                item.count,
+                '{count} action is waiting for your approval.',
+                '{count} actions are waiting for your approval.',
+              )}
+            </span>
+            <Button type="button" size="sm" onClick={() => navigate('/')}>
+              {t('Review in chat')}
+            </Button>
           </li>
         ) : (
           <li key={item.kind}>
+            <span className="business-attention-icon" aria-hidden="true">
+              <ClipboardList size={18} strokeWidth={1.75} />
+            </span>
             <span>{t('Your business profile is mostly empty.')}</span>
             <Button type="button" variant="outline" size="sm" onClick={onProfile}>
               {t('Complete profile')}
@@ -585,14 +720,28 @@ function Overview({
               </div>
             </div>
           );
+          const Icon = widgetIcons[id];
+          const alert =
+            id === 'pending_approvals' &&
+            result?.ok === true &&
+            (result.data as WidgetData['pending_approvals']).pending > 0;
           return (
             <section
               key={id}
-              className={cn('business-widget', `business-widget-${size}`)}
+              className={cn(
+                'business-widget',
+                `business-widget-${size}`,
+                alert && !editing && 'business-widget-alert',
+              )}
               aria-label={t(widgetCatalog[id].title)}
               data-widget={id}
             >
-              <h2>{t(widgetCatalog[id].title)}</h2>
+              <div className="business-widget-head">
+                <span className="business-widget-icon" aria-hidden="true">
+                  <Icon size={16} strokeWidth={1.75} />
+                </span>
+                <h2>{t(widgetCatalog[id].title)}</h2>
+              </div>
               {editing ? (
                 <>
                   <div className="business-widget-tools">

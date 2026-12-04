@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, ImagePlus, Sparkles, Trash2 } from 'lucide-react';
 import { Tabs } from '../components/tabs';
 import { Button, Input, Loading, Notice } from '../components/ui';
 import { api, apiBytes, errorMessage } from '../lib/api';
@@ -207,6 +208,7 @@ export function BusinessGallery({ active, onAsk }: { active: boolean; onAsk(text
           disabled={uploading || full || !photos}
           onClick={() => picker.current?.click()}
         >
+          <ImagePlus size={16} strokeWidth={1.75} aria-hidden="true" />
           {uploading ? t('Adding…') : t('Add photos')}
         </Button>
         <input
@@ -274,60 +276,69 @@ export function BusinessGallery({ active, onAsk }: { active: boolean; onAsk(text
                       <div className="business-gallery-frame">
                         <PhotoImage photo={photo} />
                         {photo.addedBy === 'agent' && (
-                          <span className="business-gallery-badge">{t('Added by Soul')}</span>
+                          <span className="business-gallery-badge">
+                            <Sparkles size={12} strokeWidth={2} aria-hidden="true" />
+                            {t('Added by Soul')}
+                          </span>
                         )}
                       </div>
-                      <Caption
-                        photo={photo}
-                        disabled={disabled}
-                        onSave={(caption) => void edit(photo, { caption })}
-                      />
-                      <select
-                        className="input"
-                        value={photo.album}
-                        disabled={disabled}
-                        aria-label={t('Album')}
-                        onChange={(event) =>
-                          void edit(photo, { album: event.target.value as PhotoAlbum })
-                        }
-                      >
-                        {photoAlbums.map((album) => (
-                          <option key={album} value={album}>
-                            {t(photoAlbumLabels[album])}
-                          </option>
-                        ))}
-                      </select>
-                      <div className="business-gallery-actions">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={disabled || index === 0}
-                          aria-label={t('Move earlier')}
-                          onClick={() => void move(photo, -1)}
-                        >
-                          ←
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={disabled || index === visible.length - 1}
-                          aria-label={t('Move later')}
-                          onClick={() => void move(photo, 1)}
-                        >
-                          →
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
+                      <div className="business-gallery-meta">
+                        <Caption
+                          photo={photo}
                           disabled={disabled}
-                          aria-label={t('Remove {name}', { name: photo.caption || t('photo') })}
-                          onClick={() => void remove(photo)}
-                        >
-                          {t('Remove')}
-                        </Button>
+                          onSave={(caption) => void edit(photo, { caption })}
+                        />
+                        <div className="business-gallery-row">
+                          <select
+                            className="input business-gallery-album"
+                            value={photo.album}
+                            disabled={disabled}
+                            aria-label={t('Album')}
+                            onChange={(event) =>
+                              void edit(photo, { album: event.target.value as PhotoAlbum })
+                            }
+                          >
+                            {photoAlbums.map((album) => (
+                              <option key={album} value={album}>
+                                {t(photoAlbumLabels[album])}
+                              </option>
+                            ))}
+                          </select>
+                          <div className="business-gallery-actions">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              disabled={disabled || index === 0}
+                              aria-label={t('Move earlier')}
+                              onClick={() => void move(photo, -1)}
+                            >
+                              <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              disabled={disabled || index === visible.length - 1}
+                              aria-label={t('Move later')}
+                              onClick={() => void move(photo, 1)}
+                            >
+                              <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="business-gallery-remove"
+                              disabled={disabled}
+                              aria-label={t('Remove {name}', { name: photo.caption || t('photo') })}
+                              title={t('Remove')}
+                              onClick={() => void remove(photo)}
+                            >
+                              <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
+                            </Button>
+                          </div>
+                        </div>
                       </div>
                     </li>
                   );

@@ -509,4 +509,12 @@ export const spanish: Record<string, string> = {
   'Separate them with commas, such as kitchen, morning shift.':
     'Sepáralas con comas, por ejemplo: cocina, turno mañana.',
   'Remove from team': 'Quitar del equipo',
+  'Review in chat': 'Revisar en el chat',
+  'View tasks': 'Ver tareas',
+  complete: 'completo',
+  '{filled} of {total}': '{filled} de {total}',
+  'Your profile is {percent}% complete': 'Tu perfil está {percent}% completo',
+  'Soul uses these details to answer customers, quote and post on your behalf.':
+    'Soul usa estos datos para responder a tus clientes, cotizar y publicar por ti.',
+  'Edit {name}': 'Editar a {name}',
 };
