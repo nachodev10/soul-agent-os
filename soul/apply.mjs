@@ -11,6 +11,7 @@ import {
 import { join, dirname, extname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyBusinessProfileHooks } from './features/business-profile/hooks.mjs';
+import { applyI18n } from './features/i18n/hooks.mjs';
 
 const soul = dirname(fileURLToPath(import.meta.url));
 const root = dirname(soul);
@@ -67,6 +68,10 @@ copy('assets/mark-light.svg', 'public/soul/mark-light.svg');
 copy('assets/mark-dark.svg', 'public/soul/mark-dark.svg');
 
 const features = [
+  { from: 'features/i18n/i18n.ts', to: 'src/web/lib/i18n.ts' },
+  { from: 'features/i18n/i18n-es.ts', to: 'src/web/lib/i18n-es.ts' },
+  { from: 'features/i18n/language-toggle.tsx', to: 'src/web/components/language-toggle.tsx' },
+  { from: 'features/i18n/i18n.test.ts', to: 'tests/i18n.test.ts' },
   { from: 'features/business-profile/shared.ts', to: 'src/shared/business-profile.ts' },
   {
     from: 'features/business-profile/shared.test.ts',
@@ -257,6 +262,12 @@ for (const name of readdirSync(join(root, '.github/workflows'))) {
 copy('README.md', 'README.md');
 copy('MODIFICATIONS.md', 'MODIFICATIONS.md');
 applyBusinessProfileHooks(edit);
+const i18nMisses = applyI18n({ read, write, exists: (path) => existsSync(join(root, path)) });
+
+if (i18nMisses.length) {
+  console.warn('Idiomas: estos textos ya no coinciden con upstream y quedan solo en inglés:');
+  for (const miss of i18nMisses) console.warn(`  - ${miss}`);
+}
 
 if (misses.length) {
   console.error('Soul branding: these hooks no longer match upstream and need a look:');
