@@ -147,11 +147,56 @@ Cada tarjeta se carga por separado. Si una fuente falla, esa tarjeta muestra el 
 
 **Equipo.** Lista a las personas que trabajan en el negocio, usen Soul o no: nombre, cargo, WhatsApp, Telegram, teléfono, correo, etiquetas y notas. Cada una tiene un rol en Soul: Dueño (aprueba todo), Aprobador (aprueba las categorías que elijas: pagos, publicaciones, mensajes a clientes, compras a proveedores y agenda), Colaborador (pide trabajo, no aprueba) o Sin acceso. «Puede hablar con Soul en grupos» queda guardado y se activa con el modo equipo; mientras tanto, Soul solo responde al dueño. Soul lee el equipo con `business_profile_people_get` y propone altas, cambios o bajas con `business_profile_person_save` y `business_profile_person_remove`, siempre con tu aprobación. Las personas viven en la tabla `business_people`, que también servirá para Contactos (`kind` = `member` o `contact`).
 
+**Gobernanza: quién puede hablar con Soul.** La lista de permitidos es el propio Equipo: los miembros con «Puede hablar con Soul» y un WhatsApp o Telegram. Las reglas viven en `governance.ts` y son estas:
+
+| Quién escribe                                               | Qué hace Soul                                   |
+| ----------------------------------------------------------- | ----------------------------------------------- |
+| El dueño (el chat vinculado)                                | Igual que hoy                                   |
+| Un miembro del Equipo, acción dentro de lo que aprueba      | Sigue tus reglas de aprobación de siempre       |
+| Un miembro del Equipo, acción fuera de lo que aprueba       | Lo dice en una línea y te pide aprobación a ti  |
+| Un número fuera del Equipo                                  | No responde y no te avisa (por defecto)         |
+| Un número fuera del Equipo, con `restrictToAllowlist: true` | Responde un mensaje fijo, sin datos del negocio |
+| Nadie tiene «Puede hablar con Soul»                         | Nada cambia: solo responde al dueño             |
+
+Los números de WhatsApp se comparan solo por sus dígitos, así que `+56 9 1234 5678` y `56912345678` son el mismo; uno guardado sin código de país también coincide. En Telegram vale el id numérico o el usuario, con o sin `@`. Las acciones se clasifican en las mismas categorías que aprueba un Aprobador (pagos, publicaciones, mensajes a clientes, compras a proveedores y agenda); lo que no cae en ninguna, como leer un archivo, sigue tus reglas de siempre. Para un número desconocido, toda acción va a tu aprobación.
+
+`restrictToAllowlist` es un ajuste del negocio, `false` por defecto, guardado en la tabla `business_team_settings`. Soul lo lee junto al equipo con `business_profile_people_get` y lo cambia con `business_profile_team_settings_save`, siempre con tu aprobación. Un ejemplo de lo que lee Soul:
+
+```json
+{
+  "people": [
+    {
+      "kind": "member",
+      "name": "Carmen Reyes",
+      "jobTitle": "Jefa de housekeeping",
+      "role": "collaborator",
+      "approves": [],
+      "whatsapp": "+56912345678",
+      "chatAccess": true
+    },
+    {
+      "kind": "member",
+      "name": "Pedro Soto",
+      "jobTitle": "Administración",
+      "role": "approver",
+      "approves": ["payments", "supplier_purchases"],
+      "telegram": "@pedrosoto",
+      "chatAccess": true
+    }
+  ],
+  "settings": { "restrictToAllowlist": false }
+}
+```
+
+Con esto, Carmen puede pedirle trabajo a Soul, pero un pago que ella pida va a tu aprobación; Pedro puede aprobar pagos y compras, y un correo a un cliente que él pida va a ti.
+
+**Estado:** las reglas, el ajuste y sus pruebas ya están en el código. Falta conectarlas a WhatsApp y Telegram: hoy esos canales siguen aceptando solo el chat del dueño, así que todavía nadie más le habla a Soul. Esa conexión viene en el próximo cambio, como parche sobre los canales.
+
 Con «Pedir a Soul que lo complete», el agente revisa tu web, tu ficha pública en el mapa y tus redes, y propone cambios. Cada cambio del agente, en campos o fotos, te pide aprobación. La tarjeta resume el cambio propuesto y marca los campos que escribiste tú. Después de aprobar, ves los valores completos en la página del negocio. Los datos legales que propone deben citar la página de donde salen. Nada de una página web llega a la memoria del agente sin tu aprobación. Al guardar, Soul deja una nota corta en su memoria (`about/business`), sin el número de identificación fiscal ni el representante legal.
 
 **Quién puede cambiarlos.** Los cambios al perfil y al panel cuentan como ajustes de Soul. Soul los hace solo cuando tú lo pides con tus palabras o una regla tuya lo cubre. Las instrucciones permanentes y las aprobaciones de una programación no bastan; en esos casos, Soul te pregunta.
 
-El código vive en [`soul/features/business-profile/`](soul/features/business-profile): el perfil (`shared.ts`, `server.ts`, `agent.ts`, `page.tsx`, `page.css`), la galería (`gallery.tsx`, `gallery.css`), el equipo (`people-shared.ts`, `people-server.ts`, `team.tsx`, `team.css`), el panel (`dashboard-shared.ts`, `automations-shared.ts`, `dashboard-server.ts`, `dashboard-agent.ts`, `hub.tsx`, `hub.css`), `SKILL.md`, `hooks.mjs` y sus pruebas. `soul/apply.mjs` copia esos archivos a `src/` y `tests/`, y `hooks.mjs` inserta líneas en cada archivo del código base que debe conocerlos: `src/server/composition.ts`, `src/runtime/tools.ts`, `src/server/action-presentation.ts`, `src/server/trust-basis.ts`, `src/server/trust-jev.ts`, `src/shared/app-pages.json` (la app de escritorio solo pasa la llave del dueño a las páginas de esa lista), `src/web/lib/navigation.ts`, `src/web/app.tsx` y `src/web/main.tsx`. Cada línea se ubica con un ancla, un texto del archivo original.
+El código vive en [`soul/features/business-profile/`](soul/features/business-profile): el perfil (`shared.ts`, `server.ts`, `agent.ts`, `page.tsx`, `page.css`), la galería (`gallery.tsx`, `gallery.css`), el equipo (`people-shared.ts`, `people-server.ts`, `governance.ts`, `team.tsx`, `team.css`), el panel (`dashboard-shared.ts`, `automations-shared.ts`, `dashboard-server.ts`, `dashboard-agent.ts`, `hub.tsx`, `hub.css`), `SKILL.md`, `hooks.mjs` y sus pruebas. `soul/apply.mjs` copia esos archivos a `src/` y `tests/`, y `hooks.mjs` inserta líneas en cada archivo del código base que debe conocerlos: `src/server/composition.ts`, `src/runtime/tools.ts`, `src/server/action-presentation.ts`, `src/server/trust-basis.ts`, `src/server/trust-jev.ts`, `src/shared/app-pages.json` (la app de escritorio solo pasa la llave del dueño a las páginas de esa lista), `src/web/lib/navigation.ts`, `src/web/app.tsx` y `src/web/main.tsx`. Cada línea se ubica con un ancla, un texto del archivo original.
 
 Si una actualización mueve un ancla, `node soul/apply.mjs` termina con error y nombra el archivo, `soul/sync.sh` deja todo como estaba y GitHub te avisa por correo. Abre ese archivo, busca dónde quedó el texto y corrige el ancla en `soul/features/business-profile/hooks.mjs`. Luego corre `node soul/apply.mjs`.
 

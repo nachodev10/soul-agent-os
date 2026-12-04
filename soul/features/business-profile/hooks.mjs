@@ -24,6 +24,17 @@ export function applyBusinessProfileHooks(edit) {
     "  'business_profile_people_get',\n  'business_profile_person_save',\n  'business_profile_person_remove',\n";
   const peopleToolText =
     '\\nbusiness_profile_people_get {kind?:member|contact} reads the team and contacts, each with its revision. business_profile_person_save {id?, revision?, person:{name, kind?, jobTitle?, role?:owner|approver|collaborator|none, approves?:[payments|posts|customer_messages|supplier_purchases|calendar], phone?, whatsapp?, telegram?, email?, chatAccess?, tags?, notes?}} proposes a new person, or the whole new details of the person and revision you read. business_profile_person_remove {id, revision} proposes removing one. Only owners and approvers approve categories; chatAccess needs a role and a WhatsApp or Telegram.';
+  const teamSettingsAction = "  'business_profile_team_settings_save',\n";
+  const teamSettingsText =
+    ' business_profile_team_settings_save {restrictToAllowlist} proposes what Soul does with WhatsApp or Telegram numbers outside the team: false, no reply (default); true, a generic reply with no business data. The team members with chatAccess are the allowlist.';
+  const teamSettingsTitle =
+    "  ['NOD_business_profile_team_settings_save', 'Change who can write to Soul'],\n";
+  const teamSettingsTarget = `    if (action === 'NOD_business_profile_team_settings_save')
+      return args.restrictToAllowlist
+        ? 'generic reply to unknown numbers'
+        : 'no reply to unknown numbers';
+`;
+  const teamSettingsSetting = "  'NOD_business_profile_team_settings_save',\n";
   const businessBindLine = '    bind(toolDefinitions.business, async (p) =>';
   const businessBind = `${businessBindLine} confirm(await context.manage(p.action, p.args))),
 `;
@@ -179,6 +190,8 @@ ${agentExecute}                      : businessAgent.execute(action, args, prove
       `so you can view or edit them.${peopleToolText}`,
       peopleToolText,
     ],
+    [peopleActions, `${peopleActions}${teamSettingsAction}`, teamSettingsAction],
+    [peopleToolText, `${peopleToolText}${teamSettingsText}`, teamSettingsText],
   ]);
   edit('src/runtime/index.ts', [
     [
@@ -228,6 +241,8 @@ ${agentExecute}                      : businessAgent.execute(action, args, prove
       `${peopleTarget}    if (action === 'NOD_limits_update')\n      return [\n`,
       peopleTarget,
     ],
+    [peopleTitles, `${peopleTitles}${teamSettingsTitle}`, teamSettingsTitle],
+    [peopleTarget, `${peopleTarget}${teamSettingsTarget}`, teamSettingsTarget],
   ]);
   edit('src/server/composition.ts', [
     [
@@ -336,6 +351,7 @@ ${agentExecute}                      : businessAgent.execute(action, args, prove
       `  'NOD_business_dashboard_update',\n${peopleSettings}`,
       peopleSettings,
     ],
+    [peopleSettings, `${peopleSettings}${teamSettingsSetting}`, teamSettingsSetting],
   ]);
   edit('src/server/trust-jev.ts', [
     [
@@ -348,6 +364,7 @@ ${agentExecute}                      : businessAgent.execute(action, args, prove
       `  'NOD_business_dashboard_update',\n${peopleSettings}`,
       peopleSettings,
     ],
+    [peopleSettings, `${peopleSettings}${teamSettingsSetting}`, teamSettingsSetting],
   ]);
   const businessPage = '  "/business": "Business",\n';
   edit('src/shared/app-pages.json', [

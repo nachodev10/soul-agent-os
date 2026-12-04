@@ -41,6 +41,7 @@ const nodActions: Array<[string, string]> = [
   ['NOD_business_dashboard_update', 'Update the business dashboard'],
   ['NOD_business_profile_person_save', 'Save a person in the business'],
   ['NOD_business_profile_person_remove', 'Remove a person from the business'],
+  ['NOD_business_profile_team_settings_save', 'Change who can write to Soul'],
   ['NOD_limits_update', 'Change spending limits'],
   ['NOD_bug_report_send', 'Send a bug report to the Soul team'],
   ['NOD_model_select', 'Change the model'],
@@ -567,6 +568,10 @@ export function actionTarget(
       action === 'NOD_business_profile_person_remove'
     )
       return typeof details?.person === 'string' ? quoted(details.person) : 'person';
+    if (action === 'NOD_business_profile_team_settings_save')
+      return args.restrictToAllowlist
+        ? 'generic reply to unknown numbers'
+        : 'no reply to unknown numbers';
     if (action === 'NOD_limits_update')
       return [
         'monthlyUsd' in args && dollarsOrNone(args.monthlyUsd, 'monthly limit'),

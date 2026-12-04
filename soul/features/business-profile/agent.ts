@@ -14,7 +14,12 @@ import {
   type BusinessProfile,
   type FieldPath,
 } from '../shared/business-profile.ts';
-import { personKinds, personSchema, type Person } from '../shared/business-people.ts';
+import {
+  personKinds,
+  personSchema,
+  teamSettingsSchema,
+  type Person,
+} from '../shared/business-people.ts';
 import { untrustedBlock } from '../shared/untrusted.ts';
 import type { createApprovals } from './approvals.ts';
 import type { BusinessPeopleService } from './business-people.ts';
@@ -62,6 +67,7 @@ const personSaveInput = z
   });
 
 const personRemoveInput = z.strictObject({ id: z.uuid(), revision: z.uuid() });
+const teamSettingsInput = teamSettingsSchema;
 
 const personFields = [
   'kind',
@@ -153,6 +159,7 @@ export function createBusinessAgent(options: {
     else if (name === 'business_profile_add_photo') photoArgs.parse(args);
     else if (name === 'business_profile_person_save') personSaveInput.parse(args);
     else if (name === 'business_profile_person_remove') personRemoveInput.parse(args);
+    else if (name === 'business_profile_team_settings_save') teamSettingsInput.parse(args);
     else throw new Error(`${action} is not a business profile change.`);
   }
 
@@ -173,7 +180,10 @@ export function createBusinessAgent(options: {
     }
     if (action === 'business_profile_people_get') {
       const { kind } = peopleInput.parse(args);
-      return untrustedBlock('business people', JSON.stringify({ people: await people.list(kind) }));
+      return untrustedBlock(
+        'business people',
+        JSON.stringify({ people: await people.list(kind), settings: await people.settings() }),
+      );
     }
     if (action === 'business_profile_copy_photos') {
       const { ids } = copyInput.parse(args);
@@ -244,6 +254,18 @@ export function createBusinessAgent(options: {
       const current = await currentPerson(remove.id, remove.revision);
       input = remove;
       shown = { person: current.name, role: current.role, kind: current.kind };
+    } else if (action === 'business_profile_team_settings_save') {
+      const next = teamSettingsInput.parse(args);
+      const current = await people.settings();
+      if (current.restrictToAllowlist === next.restrictToAllowlist)
+        throw fail(400, 'That setting is already saved.');
+      input = next;
+      shown = {
+        restrictToAllowlist: next.restrictToAllowlist,
+        effect: next.restrictToAllowlist
+          ? 'Numbers outside the team get a generic reply with no business data.'
+          : 'Numbers outside the team get no reply.',
+      };
     } else throw new Error(`${action} is not a business profile action.`);
     const nodAction = `NOD_${action}`;
     const verdict = await options.trust().check(turn, nodAction, input, signal);
@@ -307,6 +329,8 @@ export function createBusinessAgent(options: {
       const remove = personRemoveInput.parse(args);
       return people.remove(remove.id, remove.revision, client);
     }
+    if (name === 'business_profile_team_settings_save')
+      return people.saveSettings(teamSettingsInput.parse(args), client);
     throw new Error(`${action} is not a business profile change.`);
   }
 

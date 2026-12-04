@@ -89,3 +89,9 @@ export type Person = PersonData & {
   createdAt: string;
   updatedAt: string;
 };
+
+export const teamSettingsSchema = z.strictObject({
+  restrictToAllowlist: z.boolean(),
+});
+export type TeamSettings = z.output<typeof teamSettingsSchema>;
+export const defaultTeamSettings: TeamSettings = { restrictToAllowlist: false };
