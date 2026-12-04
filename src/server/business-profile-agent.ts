@@ -14,8 +14,10 @@ import {
   type BusinessProfile,
   type FieldPath,
 } from '../shared/business-profile.ts';
+import { personKinds, personSchema, type Person } from '../shared/business-people.ts';
 import { untrustedBlock } from '../shared/untrusted.ts';
 import type { createApprovals } from './approvals.ts';
+import type { BusinessPeopleService } from './business-people.ts';
 import type { BusinessProfileService } from './business-profile.ts';
 import type { TurnRef } from './thread.ts';
 import type { createTrust } from './trust.ts';
@@ -46,6 +48,44 @@ const photoInput = z.strictObject({
 });
 
 const photoArgs = photoInput.extend({ sha256: z.string().regex(/^[0-9a-f]{64}$/) });
+
+const peopleInput = z.strictObject({ kind: z.enum(personKinds).optional() });
+
+const personSaveInput = z
+  .strictObject({
+    id: z.uuid().optional(),
+    revision: z.uuid().optional(),
+    person: personSchema,
+  })
+  .refine((input) => (input.id === undefined) === (input.revision === undefined), {
+    message: 'Pass both id and revision to change a person, or neither to add one.',
+  });
+
+const personRemoveInput = z.strictObject({ id: z.uuid(), revision: z.uuid() });
+
+const personFields = [
+  'kind',
+  'name',
+  'jobTitle',
+  'role',
+  'approves',
+  'phone',
+  'whatsapp',
+  'telegram',
+  'email',
+  'chatAccess',
+  'tags',
+  'notes',
+] as const;
+
+function personChanges(current: Person | undefined, next: z.output<typeof personSchema>) {
+  return personFields.flatMap((field) => {
+    const before = current?.[field];
+    const after = next[field];
+    if (JSON.stringify(before) === JSON.stringify(after)) return [];
+    return [{ field, ...(current ? { current: before } : {}), next: after }];
+  });
+}
 
 const copyInput = z.strictObject({ ids: z.array(z.uuid()).min(1).max(photoCopyMax) });
 
@@ -78,12 +118,24 @@ const valueAt = (profile: BusinessProfile, path: FieldPath) => {
 
 export function createBusinessAgent(options: {
   profile: BusinessProfileService;
+  people: BusinessPeopleService;
   trust: () => Trust;
   approvals: () => Approvals;
   readWorkspaceFile: (turn: TurnRef, path: string, maxBytes: number) => Promise<Uint8Array>;
   writeWorkspaceFile: (turn: TurnRef, path: string, bytes: Uint8Array) => Promise<void>;
 }) {
-  const { profile, readWorkspaceFile } = options;
+  const { profile, people, readWorkspaceFile } = options;
+
+  async function currentPerson(id: string, revision: string) {
+    const current = await people.get(id);
+    if (!current) throw fail(404, 'That person is no longer in the business. Read the team again.');
+    if (current.revision !== revision)
+      throw fail(
+        409,
+        'That person changed since you read it. Read the team again with business_profile_people_get before proposing changes.',
+      );
+    return current;
+  }
 
   async function readPhoto(turn: TurnRef, path: string) {
     const bytes = await readWorkspaceFile(turn, path, photoMaxBytes);
@@ -99,6 +151,8 @@ export function createBusinessAgent(options: {
     const name = actionName(action);
     if (name === 'business_profile_update') parseUpdate(args);
     else if (name === 'business_profile_add_photo') photoArgs.parse(args);
+    else if (name === 'business_profile_person_save') personSaveInput.parse(args);
+    else if (name === 'business_profile_person_remove') personRemoveInput.parse(args);
     else throw new Error(`${action} is not a business profile change.`);
   }
 
@@ -116,6 +170,10 @@ export function createBusinessAgent(options: {
     if (action === 'business_profile_get') {
       const current = await profile.read();
       return untrustedBlock('business profile', JSON.stringify(current));
+    }
+    if (action === 'business_profile_people_get') {
+      const { kind } = peopleInput.parse(args);
+      return untrustedBlock('business people', JSON.stringify({ people: await people.list(kind) }));
     }
     if (action === 'business_profile_copy_photos') {
       const { ids } = copyInput.parse(args);
@@ -170,6 +228,22 @@ export function createBusinessAgent(options: {
         ...(photo.sourceUrl ? { source: photo.sourceUrl } : {}),
         bytes: bytes.byteLength,
       };
+    } else if (action === 'business_profile_person_save') {
+      const save = personSaveInput.parse(args);
+      const current = save.id ? await currentPerson(save.id, save.revision!) : undefined;
+      const changes = personChanges(current, save.person);
+      if (current && !changes.length) throw fail(400, 'Those details are already saved.');
+      input = save;
+      shown = {
+        person: current?.name ?? save.person.name,
+        ...(current ? {} : { new: true }),
+        changes,
+      };
+    } else if (action === 'business_profile_person_remove') {
+      const remove = personRemoveInput.parse(args);
+      const current = await currentPerson(remove.id, remove.revision);
+      input = remove;
+      shown = { person: current.name, role: current.role, kind: current.kind };
     } else throw new Error(`${action} is not a business profile action.`);
     const nodAction = `NOD_${action}`;
     const verdict = await options.trust().check(turn, nodAction, input, signal);
@@ -222,6 +296,16 @@ export function createBusinessAgent(options: {
         },
         client,
       );
+    }
+    if (name === 'business_profile_person_save') {
+      const save = personSaveInput.parse(args);
+      return save.id
+        ? people.update(save.id, save.person, save.revision!, client)
+        : people.create(save.person, 'agent', client);
+    }
+    if (name === 'business_profile_person_remove') {
+      const remove = personRemoveInput.parse(args);
+      return people.remove(remove.id, remove.revision, client);
     }
     throw new Error(`${action} is not a business profile change.`);
   }

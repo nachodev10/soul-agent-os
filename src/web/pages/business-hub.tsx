@@ -28,9 +28,10 @@ import {
 } from '../../shared/business-automations';
 import { BusinessProfile } from './business';
 import { BusinessGallery } from './business-gallery';
+import { BusinessTeam } from './business-team';
 import './business-hub.css';
 
-type Tab = 'overview' | 'profile' | 'gallery';
+type Tab = 'overview' | 'profile' | 'gallery' | 'team';
 
 const arrangeText =
   'Propose a layout for my business dashboard that fits my business profile, using your dashboard tools, and explain why you chose it.';
@@ -706,6 +707,7 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
           { value: 'overview', label: t('Overview') },
           { value: 'profile', label: t('Profile') },
           { value: 'gallery', label: t('Gallery') },
+          { value: 'team', label: t('Team') },
         ]}
         onValueChange={select}
       />
@@ -732,6 +734,9 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
         </div>
         <div hidden={tab !== 'gallery'}>
           <BusinessGallery active={tab === 'gallery'} onAsk={onAsk} />
+        </div>
+        <div hidden={tab !== 'team'}>
+          <BusinessTeam active={tab === 'team'} onAsk={onAsk} />
         </div>
       </div>
     </div>

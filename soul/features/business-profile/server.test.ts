@@ -7,6 +7,7 @@ import { noteChars } from '../src/shared/memory.ts';
 import { emptyTree, unsafe, type Tree } from '../src/server/memory-tree.ts';
 import { createBusinessProfile } from '../src/server/business-profile.ts';
 import { createBusinessAgent } from '../src/server/business-profile-agent.ts';
+import { createBusinessPeople } from '../src/server/business-people.ts';
 import { transaction } from '../src/server/transaction.ts';
 
 const png = Buffer.concat([
@@ -298,7 +299,11 @@ databaseTest(
 
 type Asked = { action: string; input: Record<string, unknown>; options: Record<string, unknown> };
 
-function fakeAgent(profile: Awaited<ReturnType<Context['open']>>, file: Uint8Array = png) {
+function fakeAgent(
+  profile: Awaited<ReturnType<Context['open']>>,
+  file: Uint8Array = png,
+  people = {} as ReturnType<typeof createBusinessPeople>,
+) {
   const checks: string[] = [];
   const written = new Map<string, Uint8Array>();
   const asked: Asked[] = [];
@@ -321,6 +326,7 @@ function fakeAgent(profile: Awaited<ReturnType<Context['open']>>, file: Uint8Arr
   };
   const agent = createBusinessAgent({
     profile,
+    people,
     trust: () => trust as never,
     approvals: () => approvals as never,
     readWorkspaceFile: async () => file,
@@ -568,5 +574,99 @@ databaseTest(
     assert.equal(written.size, 1);
     assert.deepEqual(checks, []);
     assert.deepEqual(asked, []);
+  },
+);
+
+const openPeople = async (pool: pg.Pool, ownerId: string) => {
+  const people = createBusinessPeople({ pool, ownerId });
+  await people.initialize();
+  return people;
+};
+
+databaseTest('people stay with their owner and refuse a stale edit', async ({ pool }) => {
+  const a = await openPeople(pool, 'owner-a');
+  const b = await openPeople(pool, 'owner-b');
+  const ana = await a.create(
+    {
+      name: 'Ana',
+      role: 'approver',
+      approves: ['payments'],
+      whatsapp: '+56911111111',
+      chatAccess: true,
+    },
+    'owner',
+  );
+  assert.deepEqual(await b.list(), []);
+  assert.equal(await b.get(ana.id), undefined);
+  await assert.rejects(b.update(ana.id, { name: 'Mine' }, ana.revision), status(404));
+  await b.remove(ana.id, ana.revision);
+  assert.equal((await a.list()).length, 1);
+  const renamed = await a.update(ana.id, { name: 'Ana Pérez', role: 'collaborator' }, ana.revision);
+  assert.equal(renamed.approves.length, 0);
+  assert.equal(renamed.chatAccess, false);
+  await assert.rejects(a.update(ana.id, { name: 'Old' }, ana.revision), status(409));
+  await assert.rejects(a.remove(ana.id, ana.revision), status(409));
+  await a.remove(ana.id, renamed.revision);
+  assert.deepEqual(await a.list(), []);
+});
+
+databaseTest('permissions need a role that can hold them', async ({ pool }) => {
+  const people = await openPeople(pool, 'owner-a');
+  await assert.rejects(
+    people.create({ name: 'Leo', role: 'collaborator', approves: ['payments'] }, 'owner'),
+  );
+  await assert.rejects(
+    people.create(
+      { name: 'Leo', role: 'none', whatsapp: '+56922222222', chatAccess: true },
+      'owner',
+    ),
+  );
+  await assert.rejects(people.create({ name: 'Leo', role: 'approver', chatAccess: true }, 'owner'));
+  assert.deepEqual(await people.list(), []);
+});
+
+databaseTest(
+  'agent asks before saving a person and runs only the approved change',
+  async ({ pool, open }) => {
+    const profile = await open('owner-a');
+    const people = await openPeople(pool, 'owner-a');
+    const { agent, checks, asked } = fakeAgent(profile, png, people);
+    const read = await agent.request('business_profile_people_get', {}, context);
+    assert.match(String(read), /"people":\[\]/);
+    const proposal = { person: { name: 'Marta', jobTitle: 'Cocinera', role: 'collaborator' } };
+    await agent.request('business_profile_person_save', proposal, context);
+    assert.deepEqual(checks, ['NOD_business_profile_person_save']);
+    assert.equal(asked.length, 1);
+    assert.deepEqual(await people.list(), []);
+    const approved = asked[0]!.input;
+    const created = (await transaction(
+      (client) => agent.execute('NOD_business_profile_person_save', approved, provenance, client),
+      pool,
+    )) as { id: string; revision: string; addedBy: string };
+    assert.equal(created.addedBy, 'agent');
+    const changed = await people.update(created.id, { name: 'Marta Soto' }, created.revision);
+    await assert.rejects(
+      agent.request(
+        'business_profile_person_remove',
+        { id: created.id, revision: created.revision },
+        context,
+      ),
+      status(409),
+    );
+    await assert.rejects(
+      transaction(
+        (client) =>
+          agent.execute(
+            'NOD_business_profile_person_remove',
+            { id: created.id, revision: created.revision },
+            provenance,
+            client,
+          ),
+        pool,
+      ),
+      status(409),
+    );
+    assert.equal((await people.get(created.id))?.revision, changed.revision);
+    assert.equal(asked.length, 1);
   },
 );

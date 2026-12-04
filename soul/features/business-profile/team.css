@@ -1,0 +1,137 @@
+.business-team {
+  display: grid;
+  gap: var(--secondary-section-gap);
+}
+
+.business-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.business-person {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--input-radius);
+  background: var(--surface);
+}
+
+.business-person-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.business-person-avatar {
+  display: grid;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  font-weight: 600;
+  place-items: center;
+}
+
+.business-person-title {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.business-person-title > span,
+.business-person-line {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-control);
+  overflow-wrap: anywhere;
+}
+
+.business-person-role {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  font-size: 12px;
+}
+
+.business-person-role-owner,
+.business-person-role-approver {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.business-person-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.business-person-actions > .field-hint {
+  margin-right: auto;
+}
+
+.business-person-dialog {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+
+.business-person-form {
+  display: grid;
+  gap: 14px;
+}
+
+.business-person-form select.input,
+.business-person-form textarea.input {
+  font-family: inherit;
+}
+
+.business-person-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.business-person-approves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.business-person-approves > legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.business-person-approves > label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--text-control);
+}
+
+.business-person-switch {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.business-person-switch > div {
+  display: grid;
+  gap: 2px;
+  font-size: var(--text-control);
+}
+
+.business-person-remove {
+  margin-right: auto;
+}
