@@ -1,5 +1,6 @@
 import {
   approvalCategoryLabels,
+  defaultTeamSettings,
   personRoleLabels,
   type ApprovalCategory,
   type Person,
@@ -74,15 +75,7 @@ export function allowlist(people: Person[]) {
 
 export function resolveSender(people: Person[], sender: Sender): Resolution {
   const person = allowlist(people).find((candidate) => matches(candidate, sender));
-  if (!person) return { kind: 'unknown' };
-  return {
-    kind: 'member',
-    personId: person.id,
-    name: person.name,
-    jobTitle: person.jobTitle,
-    role: person.role,
-    approves: person.approves,
-  };
+  return person ? teamMemberById(people, person.id) : { kind: 'unknown' };
 }
 
 // What Soul does with a message from someone who is not the paired owner.
@@ -120,12 +113,13 @@ export function actionDecision(resolution: Resolution, action: string): ActionDe
       reason: 'The request came from a contact who is not in the team.',
     };
   if (resolution.role === 'owner') return { decision: 'owner_rules' };
-  if (!category) return { decision: 'owner_rules' };
-  if (resolution.role === 'approver' && resolution.approves.includes(category))
+  if (resolution.role === 'approver' && category && resolution.approves.includes(category))
     return { decision: 'owner_rules' };
+  // Anything a member can't approve, including actions outside the known categories, goes to the owner.
+  const what = category ? approvalCategoryLabels[category].toLowerCase() : 'this action';
   return {
     decision: 'owner_approval',
-    reason: `${resolution.name} (${personRoleLabels[resolution.role]}) can’t approve ${approvalCategoryLabels[category].toLowerCase()}, so the owner decides.`,
+    reason: `${resolution.name} (${personRoleLabels[resolution.role]}) can’t approve ${what}, so the owner decides.`,
   };
 }
 
@@ -137,5 +131,80 @@ export function senderContext(resolution: Resolution) {
     ? resolution.approves.map((category) => approvalCategoryLabels[category]).join(', ')
     : 'nothing';
   const title = resolution.jobTitle ? `, ${resolution.jobTitle}` : '';
-  return `This message comes from ${resolution.name} (${personRoleLabels[resolution.role]}${title}), a member of the team. They can approve: ${approves}. Business actions outside that go to the owner for approval; say so briefly when it happens.`;
+  return `This message comes from ${resolution.name} (${personRoleLabels[resolution.role]}${title}), a member of the team. They can approve: ${approves}. Other actions they ask for, except reading, go to the owner for approval; say so briefly when it happens.`;
 }
+
+// The team as the channels see it. The business people service registers a loader at startup; inbound messages load it fresh, and delivery checks use the last loaded copy.
+export type TeamRoster = { people: Person[]; settings: TeamSettings };
+
+let rosterLoader: (() => Promise<TeamRoster>) | undefined;
+let roster: TeamRoster = { people: [], settings: defaultTeamSettings };
+// Telegram members saved by @username, remembered by numeric id once they write.
+const telegramIds = new Map<string, { personId: string; username: string }>();
+
+export function registerTeamRoster(load: (() => Promise<TeamRoster>) | undefined) {
+  rosterLoader = load;
+  if (!load) {
+    roster = { people: [], settings: defaultTeamSettings };
+    telegramIds.clear();
+  }
+}
+
+export async function loadTeamRoster() {
+  if (rosterLoader) roster = await rosterLoader();
+  return roster;
+}
+
+export function cachedTeamRoster() {
+  return roster;
+}
+
+function rememberedTelegram(people: Person[], id: string): Resolution {
+  const known = telegramIds.get(normalizeTelegram(id));
+  const person = known && allowlist(people).find((candidate) => candidate.id === known.personId);
+  if (!person || normalizeTelegram(person.telegram) !== known.username) return { kind: 'unknown' };
+  return teamMemberById(people, person.id);
+}
+
+// Resolves a sender against the last loaded team without touching the database.
+export function cachedTeamMember(sender: Sender): Resolution {
+  const found = resolveSender(roster.people, sender);
+  if (found.kind === 'member' || sender.channel !== 'telegram') return found;
+  return rememberedTelegram(roster.people, sender.id);
+}
+
+// What to do with a message from someone who is not the paired owner, using a fresh copy of the team.
+export async function teamInbound(
+  sender: Sender,
+): Promise<{ resolution: Resolution; policy: InboundPolicy }> {
+  const current = await loadTeamRoster();
+  const resolution = resolveSender(current.people, sender);
+  if (resolution.kind === 'member' && sender.channel === 'telegram' && sender.username) {
+    const person = current.people.find((candidate) => candidate.id === resolution.personId);
+    if (person && !/^-?\d+$/.test(person.telegram.trim()))
+      telegramIds.set(normalizeTelegram(sender.id), {
+        personId: person.id,
+        username: normalizeTelegram(person.telegram),
+      });
+  }
+  const known = resolution.kind === 'member' ? resolution : cachedTeamMember(sender);
+  return { resolution: known, policy: inboundPolicy(current.people, known, current.settings) };
+}
+
+// The team member a stored person id points to, or unknown when they left or lost chat access.
+export function teamMemberById(people: Person[], personId: string): Resolution {
+  const person = allowlist(people).find((candidate) => candidate.id === personId);
+  if (!person) return { kind: 'unknown' };
+  return {
+    kind: 'member',
+    personId: person.id,
+    name: person.name,
+    jobTitle: person.jobTitle,
+    role: person.role,
+    approves: person.approves,
+  };
+}
+
+// What a team member reads instead of the confirmation when an action waits for the owner.
+export const ownerApprovalNote =
+  'Esto necesita la aprobación del dueño del negocio, así que quedó pendiente para que lo revise.';

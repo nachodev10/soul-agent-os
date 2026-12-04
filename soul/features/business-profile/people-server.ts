@@ -12,6 +12,8 @@ import {
   type PersonInput,
   type TeamSettings,
 } from '../shared/business-people.ts';
+import { loadTeamRoster, registerTeamRoster } from '../shared/business-governance.ts';
+import { logFailure } from './failure-log.ts';
 import { transaction } from './transaction.ts';
 
 type Failure = Error & { statusCode: number; notRun: true };
@@ -50,8 +52,19 @@ const stale = () =>
 export function createBusinessPeople(options: { pool: Pool; ownerId: string }) {
   const { pool, ownerId } = options;
 
-  const within = <T>(client: PoolClient | undefined, write: (client: PoolClient) => Promise<T>) =>
-    client ? write(client) : transaction(write, pool);
+  const refresh = () =>
+    loadTeamRoster().catch((cause) => logFailure('business_team_roster_failed', cause));
+
+  // Channels read the team from memory, so reload it after each change. A change inside a caller's transaction is visible only after commit, so that reload waits a moment.
+  const within = async <T>(
+    client: PoolClient | undefined,
+    write: (client: PoolClient) => Promise<T>,
+  ) => {
+    const result = await (client ? write(client) : transaction(write, pool));
+    if (client) setTimeout(() => void refresh(), 2000).unref();
+    else await refresh();
+    return result;
+  };
 
   const lock = (client: PoolClient) =>
     client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`business-people:${ownerId}`]);
@@ -83,6 +96,16 @@ export function createBusinessPeople(options: { pool: Pool; ownerId: string }) {
       restrict_to_allowlist boolean NOT NULL DEFAULT false,
       updated_at timestamptz NOT NULL DEFAULT now()
     )`);
+    // Messages that team members sent from WhatsApp or Telegram, so the trust check knows who asked.
+    await pool.query(`CREATE TABLE IF NOT EXISTS business_team_inbound (
+      owner_id text NOT NULL,
+      message_id uuid NOT NULL,
+      person_id uuid NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (owner_id, message_id)
+    )`);
+    registerTeamRoster(async () => ({ people: await list('member'), settings: await settings() }));
+    await refresh();
   }
 
   async function settings(client?: Pool | PoolClient): Promise<TeamSettings> {

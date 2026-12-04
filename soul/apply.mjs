@@ -107,6 +107,11 @@ const features = [
   { from: 'features/business-profile/people-shared.ts', to: 'src/shared/business-people.ts' },
   { from: 'features/business-profile/people-server.ts', to: 'src/server/business-people.ts' },
   { from: 'features/business-profile/governance.ts', to: 'src/shared/business-governance.ts' },
+  { from: 'features/business-profile/team-server.ts', to: 'src/server/business-team.ts' },
+  {
+    from: 'features/business-profile/team-channels.test.ts',
+    to: 'tests/business-team-channels.test.ts',
+  },
   {
     from: 'features/business-profile/governance.test.ts',
     to: 'tests/business-governance.test.ts',
