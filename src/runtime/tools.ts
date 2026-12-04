@@ -57,6 +57,14 @@ export const memoryActions = [
   'notification_preferences_update',
 ] as const;
 
+export const businessActions = [
+  'business_profile_get',
+  'business_profile_update',
+  'business_profile_add_photo',
+  'business_dashboard_get',
+  'business_dashboard_update',
+] as const;
+
 export const nodActions = [
   'docs_search',
   'docs_read',
@@ -74,11 +82,6 @@ export const nodActions = [
   'limits_update',
   'bug_report_draft',
   'bug_report_send',
-  'business_profile_get',
-  'business_profile_update',
-  'business_profile_add_photo',
-  'business_dashboard_get',
-  'business_dashboard_update',
 ] as const;
 
 const uuid = Type.String({
@@ -775,9 +778,17 @@ export const toolDefinitions = {
   ),
   nod: defineTool(
     'nod',
-    "Soul's own docs, schedules, models, usage, chat apps, limits, prepared work and bug reports. Read current values before a change. Change only the requested fields.\ndocs_search {query} searches Soul's shipped documentation with English keywords and returns sections with source links; docs_read {id,offset?} reads one, following nextOffset. Docs describe the shipped build, not live settings.\nprepared_list {id?|query?} reads complete prepared work and sources; {} lists it. Read before acting and show its draft when asked. prepared_update {id,action,minutes?} records an owner request to snooze, handle, dismiss, or give useful/not_useful feedback.\nmodels_get {} lists models with prices per 1M tokens, the light model, and which work uses its own model. model_select {scope?,id?,connectionId,modelId,effort?} or {scope,id?,use} chooses the model for the next turn of that work: scope chat (default; when the owner talks to you), schedules, background (work you start on your own), or one schedule or task with id. use:light picks the light model of that connection for schedules or background; use:same returns the work to its default. Change a model only when the owner asks; the result has its 30-day cost effect. Model connections need private Settings sign-in.\nschedule_list {} reads current schedules; use it before saying none is active or will act on a file. schedule_create {title,prompt,timeZone,kind:once|recurring,cron?,runAt?,baselineObservation?,watch?,model?}: recurring needs a five-field cron, once a future runAt with offset; baselineObservation is {status:verified,sourceUrl,value,summary}; watch lists manage_apps connectionIds whose changes alone make a run useful; model {connectionId,modelId,effort} only when the owner asks for one. schedule_update {id,...changed fields,enabled?,watch?|null}. schedule_pause {id} disables a schedule without deleting it. After pausing a schedule that was active, Scheduled labels it Paused and it can be resumed; a completed one-time schedule retains its last-run status. schedule_record_observation {status,sourceUrl,value,summary} records a scheduled check; value is null when unavailable.\nusage_get {} reads spend and recent activity; planUsd is ChatGPT plan usage at API prices, not charged; unpriced usage has no price in Soul and is not counted. usage_get {from,to?} (YYYY-MM-DD, owner time, to defaults to from) lists what Soul did on those days: each request or run with its actions in apps, websites, local files and Soul settings, the owner words that allowed each, and sign-ins and card submissions. Answer what you did only from this list; complete false means it was cut, so narrow the days. channels_get {} reads Telegram and WhatsApp: whether each is connected, its error, and when the owner last wrote from it. Read it before saying a chat app works or doesn't. limits_update {monthlyUsd?,taskUsd?,preparationUsd?} changes requested limits; values are at least 1 USD. Only monthlyUsd and taskUsd accept null to remove the limit.\nbug_report_draft {summary} shows the owner a bug report for the Soul team with a Send report button: write what they were doing, what went wrong and any error, in their language, without secrets. bug_report_send {} sends the draft the owner replied to, or the latest unsent one, as text only, and only after they reply to send it.\nbusiness_profile_get {} reads the business profile, its revision, sources and photos. business_profile_update {revision, changes:{path:value|null}, urls?:{path:url}} proposes changes to the revision you read; each path is section.field, such as identity.name or contact.phone; legal fields need the url of the page they came from. business_profile_add_photo {workspaceFile, caption?, sourceUrl?} adds a downloaded image. Never invent details; leave a field empty when no page states it.\nbusiness_dashboard_get {} reads the business dashboard layout, its revision and the catalog of cards with one line each. business_dashboard_update {revision, widgets:[{id, size:small|wide}]} proposes a new layout to the revision you read: cards in order, ids only from the catalog, each once, at most 8.",
+    "Soul's own docs, schedules, models, usage, chat apps, limits, prepared work and bug reports. Read current values before a change. Change only the requested fields.\ndocs_search {query} searches Soul's shipped documentation with English keywords and returns sections with source links; docs_read {id,offset?} reads one, following nextOffset. Docs describe the shipped build, not live settings.\nprepared_list {id?|query?} reads complete prepared work and sources; {} lists it. Read before acting and show its draft when asked. prepared_update {id,action,minutes?} records an owner request to snooze, handle, dismiss, or give useful/not_useful feedback.\nmodels_get {} lists models with prices per 1M tokens, the light model, and which work uses its own model. model_select {scope?,id?,connectionId,modelId,effort?} or {scope,id?,use} chooses the model for the next turn of that work: scope chat (default; when the owner talks to you), schedules, background (work you start on your own), or one schedule or task with id. use:light picks the light model of that connection for schedules or background; use:same returns the work to its default. Change a model only when the owner asks; the result has its 30-day cost effect. Model connections need private Settings sign-in.\nschedule_list {} reads current schedules; use it before saying none is active or will act on a file. schedule_create {title,prompt,timeZone,kind:once|recurring,cron?,runAt?,baselineObservation?,watch?,model?}: recurring needs a five-field cron, once a future runAt with offset; baselineObservation is {status:verified,sourceUrl,value,summary}; watch lists manage_apps connectionIds whose changes alone make a run useful; model {connectionId,modelId,effort} only when the owner asks for one. schedule_update {id,...changed fields,enabled?,watch?|null}. schedule_pause {id} disables a schedule without deleting it. After pausing a schedule that was active, Scheduled labels it Paused and it can be resumed; a completed one-time schedule retains its last-run status. schedule_record_observation {status,sourceUrl,value,summary} records a scheduled check; value is null when unavailable.\nusage_get {} reads spend and recent activity; planUsd is ChatGPT plan usage at API prices, not charged; unpriced usage has no price in Soul and is not counted. usage_get {from,to?} (YYYY-MM-DD, owner time, to defaults to from) lists what Soul did on those days: each request or run with its actions in apps, websites, local files and Soul settings, the owner words that allowed each, and sign-ins and card submissions. Answer what you did only from this list; complete false means it was cut, so narrow the days. channels_get {} reads Telegram and WhatsApp: whether each is connected, its error, and when the owner last wrote from it. Read it before saying a chat app works or doesn't. limits_update {monthlyUsd?,taskUsd?,preparationUsd?} changes requested limits; values are at least 1 USD. Only monthlyUsd and taskUsd accept null to remove the limit.\nbug_report_draft {summary} shows the owner a bug report for the Soul team with a Send report button: write what they were doing, what went wrong and any error, in their language, without secrets. bug_report_send {} sends the draft the owner replied to, or the latest unsent one, as text only, and only after they reply to send it.",
     Type.Object({
       action: literals(nodActions),
+      args: Type.Record(Type.String(), Type.Unknown()),
+    }),
+  ),
+  business: defineTool(
+    'business',
+    "The owner's business profile, photos and Business dashboard. Read the business-profile skill first.\nbusiness_profile_get {} reads the business profile, its revision, sources and photos. business_profile_update {revision, changes:{path:value|null}, urls?:{path:url}} proposes changes to the revision you read; each path is section.field, such as identity.name or contact.phone; legal fields need the url of the page they came from. business_profile_add_photo {workspaceFile, caption?, sourceUrl?} adds a downloaded image. Never invent details; leave a field empty when no page states it.\nbusiness_dashboard_get {} reads the dashboard layout, its revision and the catalog of cards with one line each. business_dashboard_update {revision, widgets:[{id, size:small|wide}]} proposes a new layout to the revision you read: cards in order, ids only from the catalog, each once.",
+    Type.Object({
+      action: literals(businessActions),
       args: Type.Record(Type.String(), Type.Unknown()),
     }),
   ),
@@ -1793,6 +1804,7 @@ export function nodTools(
       }),
       eager: Boolean(context.spendingLimitReached),
     },
+    bind(toolDefinitions.business, async (p) => confirm(await context.manage(p.action, p.args))),
     bind(toolDefinitions.task, async (p) => {
       if (!context.task) throw new Error('Tasks are unavailable.');
       const result = await context.task(p);
