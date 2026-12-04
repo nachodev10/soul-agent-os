@@ -4,10 +4,14 @@ import {
   actionCategory,
   actionDecision,
   allowlist,
+  cachedTeamMember,
   genericReply,
   inboundPolicy,
+  registerTeamRoster,
   resolveSender,
   senderContext,
+  teamInbound,
+  teamMemberById,
 } from '../src/shared/business-governance.ts';
 import { personSchema, type Person, type PersonInput } from '../src/shared/business-people.ts';
 
@@ -108,7 +112,18 @@ test('a collaborator’s business action goes to the owner with a short reason',
   const result = actionDecision(member, 'STRIPE_CREATE_REFUND');
   assert.equal(result.decision, 'owner_approval');
   assert.match(result.decision === 'owner_approval' ? result.reason : '', /Carmen Reyes.*payments/);
-  assert.deepEqual(actionDecision(member, 'GOOGLEDRIVE_FIND_FILE'), { decision: 'owner_rules' });
+});
+
+test('actions outside the known categories also go to the owner unless an owner asked', () => {
+  const collaborator = resolveSender(team, { channel: 'whatsapp', id: '+56912345678' });
+  const approver = resolveSender(team, { channel: 'telegram', id: '1', username: 'pedrosoto' });
+  const owner = resolveSender(team, { channel: 'whatsapp', id: '+56998765432' });
+  for (const member of [collaborator, approver]) {
+    const result = actionDecision(member, 'GOOGLEDRIVE_DELETE_FILE');
+    assert.equal(result.decision, 'owner_approval');
+    assert.match(result.decision === 'owner_approval' ? result.reason : '', /this action/);
+  }
+  assert.deepEqual(actionDecision(owner, 'GOOGLEDRIVE_DELETE_FILE'), { decision: 'owner_rules' });
 });
 
 test('an approver acts within their categories only', () => {
@@ -130,4 +145,36 @@ test('the context names the member’s role and what they can approve', () => {
   const member = resolveSender(team, { channel: 'telegram', id: '1', username: 'pedrosoto' });
   assert.match(senderContext(member), /Pedro Soto \(Approver\).*can approve: Payments/);
   assert.match(senderContext({ kind: 'unknown' }), /not in the team.*Do not share business data/);
+});
+
+test('the roster resolves members from memory and learns Telegram ids saved by username', async (t) => {
+  let settings = { restrictToAllowlist: false };
+  let people = team;
+  registerTeamRoster(async () => ({ people, settings }));
+  t.after(() => registerTeamRoster(undefined));
+
+  // Before anyone writes, a Telegram member saved by @username is unknown by numeric id.
+  assert.equal(cachedTeamMember({ channel: 'telegram', id: '4242' }).kind, 'unknown');
+  const first = await teamInbound({ channel: 'telegram', id: '4242', username: 'PedroSoto' });
+  assert.equal(first.policy, 'converse');
+  assert.equal(first.resolution.kind === 'member' && first.resolution.name, 'Pedro Soto');
+  // Later deliveries know the id without the username.
+  assert.equal(cachedTeamMember({ channel: 'telegram', id: '4242' }).kind, 'member');
+
+  // Changing Pedro's username drops the learned id.
+  people = team.map((p) => (p.id === pedro.id ? { ...p, telegram: '@otro' } : p));
+  await teamInbound({ channel: 'whatsapp', id: '+56900000000' });
+  assert.equal(cachedTeamMember({ channel: 'telegram', id: '4242' }).kind, 'unknown');
+
+  const stranger = await teamInbound({ channel: 'whatsapp', id: '+56900000000' });
+  assert.deepEqual(stranger, { resolution: { kind: 'unknown' }, policy: 'ignore' });
+  settings = { restrictToAllowlist: true };
+  assert.equal((await teamInbound({ channel: 'whatsapp', id: '+56900000000' })).policy, 'generic');
+  assert.equal((await teamInbound({ channel: 'whatsapp', id: '56912345678' })).policy, 'converse');
+});
+
+test('a stored person id resolves only while that person keeps chat access', () => {
+  assert.equal(teamMemberById(team, carmen.id).kind, 'member');
+  assert.equal(teamMemberById(team, noAccess.id).kind, 'unknown');
+  assert.equal(teamMemberById(team, crypto.randomUUID()).kind, 'unknown');
 });
