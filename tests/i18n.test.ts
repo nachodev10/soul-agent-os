@@ -8,6 +8,7 @@ const files = [
   'src/web/components/page-title.tsx',
   'src/web/components/sidebar.tsx',
   'src/web/pages/business.tsx',
+  'src/web/pages/business-gallery.tsx',
   'src/web/pages/business-hub.tsx',
   'src/web/pages/onboarding/frame.tsx',
   'src/web/pages/onboarding/index.tsx',

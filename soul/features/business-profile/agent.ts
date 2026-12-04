@@ -5,6 +5,9 @@ import {
   businessChangesSchema,
   businessFieldPaths,
   legalPaths,
+  photoAlbumSchema,
+  photoCaptionMax,
+  photoCopyMax,
   photoMaxBytes,
   photoMaxCount,
   sniffImage,
@@ -34,7 +37,8 @@ const updateSchema = z.strictObject({
 
 const photoInput = z.strictObject({
   workspaceFile: z.string().trim().min(1).max(1024),
-  caption: z.string().trim().max(200).optional(),
+  caption: z.string().trim().max(photoCaptionMax).optional(),
+  album: photoAlbumSchema.optional(),
   sourceUrl: z
     .url({ protocol: /^https?$/ })
     .max(2048)
@@ -42,6 +46,14 @@ const photoInput = z.strictObject({
 });
 
 const photoArgs = photoInput.extend({ sha256: z.string().regex(/^[0-9a-f]{64}$/) });
+
+const copyInput = z.strictObject({ ids: z.array(z.uuid()).min(1).max(photoCopyMax) });
+
+const extensions: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
 
 const actionName = (action: string) => action.replace(/^NOD_/, '');
 
@@ -69,6 +81,7 @@ export function createBusinessAgent(options: {
   trust: () => Trust;
   approvals: () => Approvals;
   readWorkspaceFile: (turn: TurnRef, path: string, maxBytes: number) => Promise<Uint8Array>;
+  writeWorkspaceFile: (turn: TurnRef, path: string, bytes: Uint8Array) => Promise<void>;
 }) {
   const { profile, readWorkspaceFile } = options;
 
@@ -104,6 +117,21 @@ export function createBusinessAgent(options: {
       const current = await profile.read();
       return untrustedBlock('business profile', JSON.stringify(current));
     }
+    if (action === 'business_profile_copy_photos') {
+      const { ids } = copyInput.parse(args);
+      const { photos } = await profile.read();
+      const copied = [];
+      for (const id of [...new Set(ids)]) {
+        const info = photos.find((photo) => photo.id === id);
+        const found = info && (await profile.photo(id));
+        if (!info || !found)
+          throw fail(404, `Photo ${id} is not in the gallery. Read the profile again.`);
+        const workspaceFile = `gallery-${id}.${extensions[found.mimeType] ?? 'img'}`;
+        await options.writeWorkspaceFile(turn, workspaceFile, found.bytes);
+        copied.push({ id, workspaceFile, caption: info.caption, album: info.album });
+      }
+      return untrustedBlock('business photos', JSON.stringify({ copied }));
+    }
     let input: Record<string, unknown>;
     let shown: Record<string, unknown>;
     if (action === 'business_profile_update') {
@@ -138,6 +166,7 @@ export function createBusinessAgent(options: {
       shown = {
         workspaceFile: photo.workspaceFile,
         caption: photo.caption ?? '',
+        ...(photo.album ? { album: photo.album } : {}),
         ...(photo.sourceUrl ? { source: photo.sourceUrl } : {}),
         bytes: bytes.byteLength,
       };
@@ -188,6 +217,7 @@ export function createBusinessAgent(options: {
         {
           by: 'agent',
           ...(photo.caption ? { caption: photo.caption } : {}),
+          ...(photo.album ? { album: photo.album } : {}),
           ...(photo.sourceUrl ? { sourceUrl: photo.sourceUrl } : {}),
         },
         client,

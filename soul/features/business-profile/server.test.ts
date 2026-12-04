@@ -112,6 +112,38 @@ databaseTest('owners can’t remove each other’s photos', async ({ open }) => 
   assert.equal((await a.read()).photos.length, 1);
 });
 
+databaseTest('owners can’t edit or reorder each other’s photos', async ({ open }) => {
+  const a = await open('owner-a');
+  const b = await open('owner-b');
+  const photo = await a.addPhoto(png, { by: 'owner', caption: 'Front', album: 'premises' });
+  await assert.rejects(b.updatePhoto(photo.id, { caption: 'Mine' }), status(404));
+  await assert.rejects(b.reorderPhotos([photo.id]), status(409));
+  const [kept] = (await a.read()).photos;
+  assert.equal(kept!.caption, 'Front');
+  assert.equal(kept!.album, 'premises');
+});
+
+databaseTest('gallery order and albums persist and refuse a stale order', async ({ open }) => {
+  const profile = await open('owner-a');
+  const first = await profile.addPhoto(png, { by: 'owner' });
+  const second = await profile.addPhoto(png, { by: 'owner', album: 'products' });
+  assert.equal(first.album, 'other');
+  const edited = await profile.updatePhoto(first.id, { album: 'events', caption: ' Xmas ' });
+  assert.equal(edited.album, 'events');
+  assert.equal(edited.caption, 'Xmas');
+  const reordered = await profile.reorderPhotos([second.id, first.id]);
+  assert.deepEqual(
+    reordered.map((photo) => photo.id),
+    [second.id, first.id],
+  );
+  assert.deepEqual(
+    (await profile.read()).photos.map((photo) => photo.id),
+    [second.id, first.id],
+  );
+  await assert.rejects(profile.reorderPhotos([first.id]), status(409));
+  await assert.rejects(profile.reorderPhotos([first.id, first.id]), status(409));
+});
+
 databaseTest('owner save records the owner as the source', async ({ open }) => {
   const profile = await open('owner-a');
   await profile.save({ 'location.city': 'Puerto Varas' }, 'owner', { expectedRevision: null });
@@ -268,6 +300,7 @@ type Asked = { action: string; input: Record<string, unknown>; options: Record<s
 
 function fakeAgent(profile: Awaited<ReturnType<Context['open']>>, file: Uint8Array = png) {
   const checks: string[] = [];
+  const written = new Map<string, Uint8Array>();
   const asked: Asked[] = [];
   const trust = {
     check: async (_turn: unknown, action: string) => {
@@ -291,8 +324,11 @@ function fakeAgent(profile: Awaited<ReturnType<Context['open']>>, file: Uint8Arr
     trust: () => trust as never,
     approvals: () => approvals as never,
     readWorkspaceFile: async () => file,
+    writeWorkspaceFile: async (_turn, path, bytes) => {
+      written.set(path, bytes);
+    },
   });
-  return { agent, checks, asked };
+  return { agent, checks, asked, written };
 }
 
 const turn = { threadId: randomUUID(), turnId: randomUUID() };
@@ -508,3 +544,29 @@ databaseTest('a photo past the limit is refused before asking the owner', async 
   );
   assert.equal((await profile.read()).photos.length, photoMaxCount);
 });
+
+databaseTest(
+  'agent copies only the owner’s own gallery photos into its workspace',
+  async ({ open }) => {
+    const profile = await open('owner-a');
+    const other = await open('owner-b');
+    const photo = await profile.addPhoto(png, { by: 'owner', caption: 'Front', album: 'premises' });
+    const foreign = await other.addPhoto(png, { by: 'owner' });
+    const { agent, checks, asked, written } = fakeAgent(profile);
+    const result = await agent.request(
+      'business_profile_copy_photos',
+      { ids: [photo.id] },
+      context,
+    );
+    assert.match(String(result), /premises/);
+    assert.deepEqual([...written.keys()], [`gallery-${photo.id}.png`]);
+    assert.ok(Buffer.from(written.get(`gallery-${photo.id}.png`)!).equals(png));
+    await assert.rejects(
+      agent.request('business_profile_copy_photos', { ids: [foreign.id] }, context),
+      status(404),
+    );
+    assert.equal(written.size, 1);
+    assert.deepEqual(checks, []);
+    assert.deepEqual(asked, []);
+  },
+);
