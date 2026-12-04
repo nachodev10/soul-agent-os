@@ -333,7 +333,7 @@ ${agentExecute}                      : businessAgent.execute(action, args, prove
     ],
     [
       "  'NOD_business_dashboard_update',\n",
-      `${peopleSettings}  'NOD_business_dashboard_update',\n`,
+      `  'NOD_business_dashboard_update',\n${peopleSettings}`,
       peopleSettings,
     ],
   ]);
@@ -345,7 +345,7 @@ ${agentExecute}                      : businessAgent.execute(action, args, prove
     ],
     [
       "  'NOD_business_dashboard_update',\n",
-      `${peopleSettings}  'NOD_business_dashboard_update',\n`,
+      `  'NOD_business_dashboard_update',\n${peopleSettings}`,
       peopleSettings,
     ],
   ]);
