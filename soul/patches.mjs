@@ -4,8 +4,8 @@ import { join, relative } from 'node:path';
 
 // Applies every soul/patches/*.patch to the code base, in name order.
 // A patch that is already applied is skipped, so running this twice changes nothing.
-// When upstream moved the lines a patch changes, it tries a 3-way merge; if that
-// leaves conflicts, it reports the patch and leaves the conflict markers to resolve.
+// When upstream moved the lines a patch changes, it tries a 3-way merge.
+// If that leaves conflicts, it reports the patch and leaves the markers to resolve.
 export function applyPatches(root, dir = join(root, 'soul', 'patches')) {
   const applied = [];
   const skipped = [];
