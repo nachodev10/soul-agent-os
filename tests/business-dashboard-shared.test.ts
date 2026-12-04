@@ -7,12 +7,13 @@ import {
   widgetIds,
 } from '../src/shared/business-dashboard.ts';
 
-test('defaultLayout has six distinct catalog widgets and a wide recent_activity', () => {
-  assert.equal(defaultLayout.length, 6);
+test('defaultLayout has seven distinct catalog widgets and a wide recent_activity', () => {
+  assert.equal(defaultLayout.length, 7);
   const ids = defaultLayout.map((widget) => widget.id);
-  assert.equal(new Set(ids).size, 6);
+  assert.equal(new Set(ids).size, 7);
   for (const id of ids) assert.ok((widgetIds as readonly string[]).includes(id));
   assert.equal(defaultLayout.find((widget) => widget.id === 'recent_activity')?.size, 'wide');
+  assert.equal(defaultLayout.find((widget) => widget.id === 'automations')?.size, 'wide');
 });
 
 test('layoutSchema accepts the default and an empty layout', () => {
@@ -20,7 +21,7 @@ test('layoutSchema accepts the default and an empty layout', () => {
   assert.equal(layoutSchema.safeParse({ widgets: [] }).success, true);
 });
 
-test('layoutSchema rejects repeated ids, unknown ids, unknown sizes and more than seven widgets', () => {
+test('layoutSchema rejects repeated ids, unknown ids, unknown sizes and more widgets than the catalog', () => {
   const small = (id: string) => ({ id, size: 'small' });
   assert.equal(
     layoutSchema.safeParse({ widgets: [small('open_tasks'), small('open_tasks')] }).success,

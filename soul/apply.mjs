@@ -79,6 +79,14 @@ const features = [
   },
   { from: 'features/business-profile/dashboard-shared.ts', to: 'src/shared/business-dashboard.ts' },
   {
+    from: 'features/business-profile/automations-shared.ts',
+    to: 'src/shared/business-automations.ts',
+  },
+  {
+    from: 'features/business-profile/automations-shared.test.ts',
+    to: 'tests/business-automations.test.ts',
+  },
+  {
     from: 'features/business-profile/dashboard-shared.test.ts',
     to: 'tests/business-dashboard-shared.test.ts',
   },
