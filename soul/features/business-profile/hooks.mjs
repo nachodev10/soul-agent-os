@@ -129,6 +129,8 @@ ${agentExecute}                      : businessAgent.execute(action, args, prove
           title,
           source,
         })),
+      scheduleTitles: async () =>
+        (await personal.listSchedules()).map(({ id, title, enabled }) => ({ id, title, enabled })),
     },
   });
   await businessDashboard.initialize();

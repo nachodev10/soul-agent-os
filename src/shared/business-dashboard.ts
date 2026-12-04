@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { AutomationsCard } from './business-automations.ts';
 import { businessFieldPaths } from './business-profile.ts';
 
 export const widgetIds = [
@@ -9,6 +10,7 @@ export const widgetIds = [
   'month_spend',
   'recent_activity',
   'business_card',
+  'automations',
 ] as const;
 export type WidgetId = (typeof widgetIds)[number];
 
@@ -26,6 +28,10 @@ export const widgetCatalog: Record<WidgetId, { title: string; description: strin
     title: 'Your business',
     description: 'Your business name, industry, address and hours',
   },
+  automations: {
+    title: 'Automations',
+    description: 'One-click automations picked for your type of business',
+  },
 };
 
 export const widgetSizes = ['small', 'wide'] as const;
@@ -39,6 +45,7 @@ export const defaultLayout: LayoutWidget[] = [
   { id: 'open_tasks', size: 'small' },
   { id: 'upcoming_schedules', size: 'small' },
   { id: 'month_spend', size: 'small' },
+  { id: 'automations', size: 'wide' },
   { id: 'recent_activity', size: 'wide' },
 ];
 
@@ -88,6 +95,7 @@ export type WidgetData = {
     address: string | null;
     hours: string | null;
   };
+  automations: AutomationsCard;
 };
 
 export type DashboardSnapshot = {

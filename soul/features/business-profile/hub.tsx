@@ -18,6 +18,13 @@ import {
   type WidgetId,
   type WidgetResult,
 } from '../../shared/business-dashboard';
+import {
+  automationSchedule,
+  automationTemplates,
+  kindLabels,
+  needLabels,
+  type AutomationId,
+} from '../../shared/business-automations';
 import { BusinessProfile } from './business';
 import './business-hub.css';
 
@@ -43,16 +50,115 @@ function Figure({ value, label }: { value: ReactNode; label?: ReactNode }) {
   );
 }
 
+function Automations({
+  card,
+  format,
+  onProfile,
+  onChanged,
+}: {
+  card: WidgetData['automations'];
+  format: DateFormat;
+  onProfile(): void;
+  onChanged(): Promise<void>;
+}) {
+  const [busy, setBusy] = useState<AutomationId | null>(null);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState('');
+
+  async function turnOn(id: AutomationId) {
+    setBusy(id);
+    setError('');
+    setDone('');
+    try {
+      await api('/api/schedules', {
+        method: 'POST',
+        body: JSON.stringify(automationSchedule(id, format.timeZone)),
+        signal: AbortSignal.timeout(10000),
+      });
+      setDone(`${automationTemplates[id].title} is on. You can change it in Scheduled.`);
+      await onChanged();
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <>
+      {card.kind ? (
+        <p className="business-widget-note">Picked for {kindLabels[card.kind]}.</p>
+      ) : (
+        <p className="business-widget-note">
+          Add your industry in Profile and Soul will pick the ones that fit your business.
+        </p>
+      )}
+      <ul className="business-automations">
+        {card.items.map((item) => {
+          const template = automationTemplates[item.id];
+          const missing = item.missing.map((path) => needLabels[path] ?? path);
+          return (
+            <li key={item.id}>
+              <div>
+                <strong>
+                  {template.title}
+                  {item.recommended && !item.scheduleId && (
+                    <span className="business-automation-badge">Recommended</span>
+                  )}
+                </strong>
+                <span>{template.description}</span>
+                <span className="business-widget-note">
+                  {template.when}
+                  {missing.length > 0 && !item.scheduleId && (
+                    <>
+                      {' · '}
+                      <button type="button" className="business-link" onClick={onProfile}>
+                        Add {missing.join(', ')} to your profile
+                      </button>{' '}
+                      for better results
+                    </>
+                  )}
+                </span>
+              </div>
+              {item.scheduleId ? (
+                <span className="business-automation-state">{item.enabled ? 'On' : 'Paused'}</span>
+              ) : (
+                <Button
+                  type="button"
+                  variant={item.recommended ? 'default' : 'outline'}
+                  size="sm"
+                  aria-label={`Turn on ${template.title}`}
+                  disabled={busy !== null}
+                  onClick={() => void turnOn(item.id)}
+                >
+                  {busy === item.id ? 'Turning on…' : 'Turn on'}
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="sr-only" role="status" aria-live="polite">
+        {done}
+      </p>
+      {done && <p className="business-widget-note">{done}</p>}
+      {error && <Notice>{error}</Notice>}
+    </>
+  );
+}
+
 function WidgetBody({
   id,
   data,
   format,
   onProfile,
+  onChanged,
 }: {
   id: WidgetId;
   data: unknown;
   format: DateFormat;
   onProfile(): void;
+  onChanged(): Promise<void>;
 }) {
   switch (id) {
     case 'pending_approvals': {
@@ -157,6 +263,15 @@ function WidgetBody({
         </div>
       );
     }
+    case 'automations':
+      return (
+        <Automations
+          card={data as WidgetData['automations']}
+          format={format}
+          onProfile={onProfile}
+          onChanged={onChanged}
+        />
+      );
   }
 }
 
@@ -434,7 +549,13 @@ function Overview({
           const body = !result ? (
             <Empty>Shows after you save</Empty>
           ) : result.ok ? (
-            <WidgetBody id={id} data={result.data} format={format} onProfile={onProfile} />
+            <WidgetBody
+              id={id}
+              data={result.data}
+              format={format}
+              onProfile={onProfile}
+              onChanged={onRetry}
+            />
           ) : (
             <div className="business-widget-error">
               <p>{result.error}</p>
