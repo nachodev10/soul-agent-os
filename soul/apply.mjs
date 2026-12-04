@@ -103,6 +103,10 @@ const features = [
   { from: 'features/business-profile/hub.css', to: 'src/web/pages/business-hub.css' },
   { from: 'features/business-profile/gallery.tsx', to: 'src/web/pages/business-gallery.tsx' },
   { from: 'features/business-profile/gallery.css', to: 'src/web/pages/business-gallery.css' },
+  { from: 'features/business-profile/people-shared.ts', to: 'src/shared/business-people.ts' },
+  { from: 'features/business-profile/people-server.ts', to: 'src/server/business-people.ts' },
+  { from: 'features/business-profile/team.tsx', to: 'src/web/pages/business-team.tsx' },
+  { from: 'features/business-profile/team.css', to: 'src/web/pages/business-team.css' },
   { from: 'features/business-profile/agent.ts', to: 'src/server/business-profile-agent.ts' },
   {
     from: 'features/business-profile/dashboard-agent.ts',

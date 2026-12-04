@@ -1,6 +1,6 @@
 ---
 name: business-profile
-description: Fill in or fix the owner's business profile and gallery photos, use gallery photos in other work, or arrange the business dashboard cards.
+description: Fill in or fix the owner's business profile, gallery photos or team, use gallery photos in other work, or arrange the business dashboard cards.
 tools: business
 ---
 
@@ -15,6 +15,8 @@ Propose with business_profile_update only what a page states, with that page's u
 Add only photos of the business itself, such as its premises, products or team, that its own pages or listing publish. Download each image with the browser into the workspace and add it with business_profile_add_photo, with a short caption, the album that fits (premises, products, team, events or other) and the page it came from as sourceUrl. Skip logos of other companies, stock images and photos of people who are not part of the business.
 
 The photos form the business gallery, grouped in albums. To use one, such as to edit it for a seasonal campaign or to build a virtual tour, read the profile, pick photos by caption and album, and copy them into the workspace with business_profile_copy_photos {ids}. Work on the copies; the gallery keeps the originals. To keep an edited image, add it back with business_profile_add_photo as a new photo, which the owner approves.
+
+The team lists the people who work in the business, including people who don't use Soul. Read it with business_profile_people_get to know who does what or who to route something to. Add or change a person only with details the owner gave you; never guess a phone number, a role or a permission. To change someone, send all their details with the id and revision you read to business_profile_person_save. Owners and approvers approve the categories listed in approves; collaborators can ask for work but approve nothing. chatAccess only records that the person may talk to Soul in groups once team mode is on.
 
 When the owner asks to arrange, show or hide dashboard cards, read the dashboard first with business_dashboard_get. Note its revision, the current layout and the catalog. Then propose the whole new layout with business_dashboard_update, passing the revision you read and the cards in the order the owner wants, each with size small or wide. Use only ids from the catalog, each once. If the dashboard changed since you read it, read it again before proposing.
 

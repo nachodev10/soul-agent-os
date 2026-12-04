@@ -20,17 +20,29 @@ export function applyBusinessProfileHooks(edit) {
     }),
   ),
 `;
+  const peopleActions =
+    "  'business_profile_people_get',\n  'business_profile_person_save',\n  'business_profile_person_remove',\n";
+  const peopleToolText =
+    '\\nbusiness_profile_people_get {kind?:member|contact} reads the team and contacts, each with its revision. business_profile_person_save {id?, revision?, person:{name, kind?, jobTitle?, role?:owner|approver|collaborator|none, approves?:[payments|posts|customer_messages|supplier_purchases|calendar], phone?, whatsapp?, telegram?, email?, chatAccess?, tags?, notes?}} proposes a new person, or the whole new details of the person and revision you read. business_profile_person_remove {id, revision} proposes removing one. Only owners and approvers approve categories; chatAccess needs a role and a WhatsApp or Telegram.';
   const businessBindLine = '    bind(toolDefinitions.business, async (p) =>';
   const businessBind = `${businessBindLine} confirm(await context.manage(p.action, p.args))),
 `;
   const presentationTitles =
     "  ['NOD_business_profile_update', 'Update the business profile'],\n  ['NOD_business_profile_add_photo', 'Add a business photo'],\n";
+  const peopleTitles =
+    "  ['NOD_business_profile_person_save', 'Save a person in the business'],\n  ['NOD_business_profile_person_remove', 'Remove a person from the business'],\n";
   const presentationTarget = `    if (action === 'NOD_business_profile_update')
       return Object.keys((args.changes ?? {}) as Record<string, unknown>).join(', ');
     if (action === 'NOD_business_profile_add_photo')
       return typeof args.caption === 'string' && args.caption.trim()
         ? quoted(args.caption.trim())
         : 'photo';
+`;
+  const peopleTarget = `    if (
+      action === 'NOD_business_profile_person_save' ||
+      action === 'NOD_business_profile_person_remove'
+    )
+      return typeof details?.person === 'string' ? quoted(details.person) : 'person';
 `;
   const dashboardTitle = "  ['NOD_business_dashboard_update', 'Update the business dashboard'],\n";
   const dashboardTarget = `    if (action === 'NOD_business_dashboard_update')
@@ -138,6 +150,9 @@ ${agentExecute}                      : businessAgent.execute(action, args, prove
   await businessDashboard.initialize();
 `;
   const dashboardRoutesLine = '  businessDashboard.registerRoutes(app);';
+  const peopleImportLine = "import { createBusinessPeople } from './business-people.ts';";
+  const peopleLine = '  const businessPeople = createBusinessPeople({ pool, ownerId });';
+  const peopleRoutesLine = '  businessPeople.registerRoutes(app);';
   const agentValidate = `      if (action.startsWith('NOD_business_profile_')) businessAgent.validate(action, args);
       else if (action.startsWith('NOD_business_dashboard_'))
         businessDashboardAgent.validate(action, args);
@@ -153,6 +168,16 @@ ${agentExecute}                      : businessAgent.execute(action, args, prove
       '    bind(toolDefinitions.task, async (p) => {\n',
       `${businessBind}    bind(toolDefinitions.task, async (p) => {\n`,
       businessBindLine,
+    ],
+    [
+      "  'business_profile_copy_photos',\n",
+      `  'business_profile_copy_photos',\n${peopleActions}`,
+      peopleActions,
+    ],
+    [
+      'so you can view or edit them.',
+      `so you can view or edit them.${peopleToolText}`,
+      peopleToolText,
     ],
   ]);
   edit('src/runtime/index.ts', [
@@ -193,6 +218,16 @@ ${agentExecute}                      : businessAgent.execute(action, args, prove
       `import { z } from 'zod';\n${presentationImport}\n`,
       presentationImport,
     ],
+    [
+      "  ['NOD_limits_update', 'Change spending limits'],\n",
+      `${peopleTitles}  ['NOD_limits_update', 'Change spending limits'],\n`,
+      peopleTitles,
+    ],
+    [
+      "    if (action === 'NOD_limits_update')\n      return [\n",
+      `${peopleTarget}    if (action === 'NOD_limits_update')\n      return [\n`,
+      peopleTarget,
+    ],
   ]);
   edit('src/server/composition.ts', [
     [
@@ -224,6 +259,21 @@ ${agentExecute}                      : businessAgent.execute(action, args, prove
       '  await businessProfile.initialize();\n',
       `  await businessProfile.initialize();\n${agentCreate}`,
       agentLine,
+    ],
+    [
+      "import { createPostgresObjectStore } from './object-storage.ts';\n",
+      `import { createPostgresObjectStore } from './object-storage.ts';\n${peopleImportLine}\n`,
+      peopleImportLine,
+    ],
+    [
+      `${agentLine}\n    profile: businessProfile,\n`,
+      `${agentLine}\n    profile: businessProfile,\n    people: businessPeople,\n`,
+      '    people: businessPeople,\n',
+    ],
+    [
+      `${agentLine}\n`,
+      `${peopleLine}\n  await businessPeople.initialize();\n${agentLine}\n`,
+      peopleLine,
     ],
     [
       '  const onboardingProfile = createOnboardingProfile({\n',
@@ -265,14 +315,26 @@ ${agentExecute}                      : businessAgent.execute(action, args, prove
       `  onboardingProfile.registerRoutes(app);\n${dashboardRoutesLine}\n`,
       dashboardRoutesLine,
     ],
+    [
+      '  onboardingProfile.registerRoutes(app);\n',
+      `  onboardingProfile.registerRoutes(app);\n${peopleRoutesLine}\n`,
+      peopleRoutesLine,
+    ],
   ]);
   const settingsActions =
     "  'NOD_business_profile_update',\n  'NOD_business_profile_add_photo',\n  'NOD_business_dashboard_update',\n";
+  const peopleSettings =
+    "  'NOD_business_profile_person_save',\n  'NOD_business_profile_person_remove',\n";
   edit('src/server/trust-basis.ts', [
     [
       "  'NOD_schedule_cancel',\n  'NOD_limits_update',\n  'NOD_bug_report_send',\n",
       `  'NOD_schedule_cancel',\n${settingsActions}  'NOD_limits_update',\n  'NOD_bug_report_send',\n`,
       settingsActions,
+    ],
+    [
+      "  'NOD_business_dashboard_update',\n",
+      `  'NOD_business_dashboard_update',\n${peopleSettings}`,
+      peopleSettings,
     ],
   ]);
   edit('src/server/trust-jev.ts', [
@@ -280,6 +342,11 @@ ${agentExecute}                      : businessAgent.execute(action, args, prove
       "  'NOD_schedule_cancel',\n  'NOD_limits_update',\n  'NOD_notification_preferences_update',\n",
       `  'NOD_schedule_cancel',\n${settingsActions}  'NOD_limits_update',\n  'NOD_notification_preferences_update',\n`,
       settingsActions,
+    ],
+    [
+      "  'NOD_business_dashboard_update',\n",
+      `  'NOD_business_dashboard_update',\n${peopleSettings}`,
+      peopleSettings,
     ],
   ]);
   const businessPage = '  "/business": "Business",\n';

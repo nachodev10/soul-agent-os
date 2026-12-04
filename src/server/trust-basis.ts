@@ -93,6 +93,8 @@ const ownSettings = new Set([
   'NOD_business_profile_update',
   'NOD_business_profile_add_photo',
   'NOD_business_dashboard_update',
+  'NOD_business_profile_person_save',
+  'NOD_business_profile_person_remove',
   'NOD_limits_update',
   'NOD_bug_report_send',
   'NOD_notification_preferences_update',

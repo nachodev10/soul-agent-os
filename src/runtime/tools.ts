@@ -62,6 +62,9 @@ export const businessActions = [
   'business_profile_update',
   'business_profile_add_photo',
   'business_profile_copy_photos',
+  'business_profile_people_get',
+  'business_profile_person_save',
+  'business_profile_person_remove',
   'business_dashboard_get',
   'business_dashboard_update',
 ] as const;
@@ -787,7 +790,7 @@ export const toolDefinitions = {
   ),
   business: defineTool(
     'business',
-    "The owner's business profile, photos and Business dashboard. Read the business-profile skill first.\nbusiness_profile_get {} reads the business profile, its revision, sources and photos. business_profile_update {revision, changes:{path:value|null}, urls?:{path:url}} proposes changes to the revision you read; each path is section.field, such as identity.name or contact.phone; legal fields need the url of the page they came from. business_profile_add_photo {workspaceFile, caption?, album?, sourceUrl?} adds an image from the workspace to the gallery; album is premises, products, team, events or other. business_profile_copy_photos {ids} copies up to 10 gallery photos into the workspace so you can view or edit them. Never invent details; leave a field empty when no page states it.\nbusiness_dashboard_get {} reads the dashboard layout, its revision and the catalog of cards with one line each. business_dashboard_update {revision, widgets:[{id, size:small|wide}]} proposes a new layout to the revision you read: cards in order, ids only from the catalog, each once.",
+    "The owner's business profile, photos and Business dashboard. Read the business-profile skill first.\nbusiness_profile_get {} reads the business profile, its revision, sources and photos. business_profile_update {revision, changes:{path:value|null}, urls?:{path:url}} proposes changes to the revision you read; each path is section.field, such as identity.name or contact.phone; legal fields need the url of the page they came from. business_profile_add_photo {workspaceFile, caption?, album?, sourceUrl?} adds an image from the workspace to the gallery; album is premises, products, team, events or other. business_profile_copy_photos {ids} copies up to 10 gallery photos into the workspace so you can view or edit them.\nbusiness_profile_people_get {kind?:member|contact} reads the team and contacts, each with its revision. business_profile_person_save {id?, revision?, person:{name, kind?, jobTitle?, role?:owner|approver|collaborator|none, approves?:[payments|posts|customer_messages|supplier_purchases|calendar], phone?, whatsapp?, telegram?, email?, chatAccess?, tags?, notes?}} proposes a new person, or the whole new details of the person and revision you read. business_profile_person_remove {id, revision} proposes removing one. Only owners and approvers approve categories; chatAccess needs a role and a WhatsApp or Telegram. Never invent details; leave a field empty when no page states it.\nbusiness_dashboard_get {} reads the dashboard layout, its revision and the catalog of cards with one line each. business_dashboard_update {revision, widgets:[{id, size:small|wide}]} proposes a new layout to the revision you read: cards in order, ids only from the catalog, each once.",
     Type.Object({
       action: literals(businessActions),
       args: Type.Record(Type.String(), Type.Unknown()),

@@ -469,4 +469,44 @@ export const spanish: Record<string, string> = {
   'No photos yet. Add your own or ask Soul to find them online.':
     'Aún no hay fotos. Añade las tuyas o pide a Soul que las busque en internet.',
   'No photos in this album yet.': 'Aún no hay fotos en este álbum.',
+  WhatsApp: 'WhatsApp',
+  Telegram: 'Telegram',
+  Notes: 'Notas',
+  Tags: 'Etiquetas',
+  Owner: 'Dueño',
+  Approver: 'Aprobador',
+  Collaborator: 'Colaborador',
+  'No access': 'Sin acceso',
+  'Full control, approves everything': 'Control total, aprueba todo',
+  'Approves the categories you choose': 'Aprueba las categorías que elijas',
+  'Asks Soul for work, can’t approve': 'Pide trabajo a Soul, no aprueba',
+  'Part of the team, doesn’t use Soul': 'Es parte del equipo, no usa Soul',
+  Payments: 'Pagos',
+  Posts: 'Publicaciones',
+  'Messages to customers': 'Mensajes a clientes',
+  'Supplier purchases': 'Compras a proveedores',
+  Calendar: 'Agenda',
+  'Approves: {list}': 'Aprueba: {list}',
+  'Can talk to Soul in groups once team mode is on':
+    'Podrá hablar con Soul en grupos cuando se active el modo equipo',
+  'Someone changed this person. Close and open it again to see the latest version.':
+    'Alguien cambió a esta persona. Cierra y vuelve a abrirla para ver la versión más reciente.',
+  'Ask Soul to set up the team': 'Pedir a Soul que arme el equipo',
+  'Add person': 'Añadir persona',
+  'Edit person': 'Editar persona',
+  'Add the people who work in your business, with their job title and what they can approve. They don’t need to use Soul.':
+    'Añade a las personas que trabajan en tu negocio, con su cargo y lo que pueden aprobar. No necesitan usar Soul.',
+  'Roles and permissions decide what each person can ask Soul and approve.':
+    'El rol y los permisos deciden qué puede pedirle a Soul y aprobar cada persona.',
+  'Job title': 'Cargo',
+  'Role in Soul': 'Rol en Soul',
+  Approves: 'Aprueba',
+  'Can talk to Soul in groups': 'Puede hablar con Soul en grupos',
+  'Give this person a role in Soul first.': 'Primero dale un rol en Soul.',
+  'Add their WhatsApp or Telegram first.': 'Primero añade su WhatsApp o Telegram.',
+  'Takes effect once team mode is on. Until then, Soul only answers you.':
+    'Se activa con el modo equipo. Mientras tanto, Soul solo te responde a ti.',
+  'Separate them with commas, such as kitchen, morning shift.':
+    'Sepáralas con comas, por ejemplo: cocina, turno mañana.',
+  'Remove from team': 'Quitar del equipo',
 };
