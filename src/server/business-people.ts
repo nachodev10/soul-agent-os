@@ -6,8 +6,11 @@ import {
   peopleMax,
   personKinds,
   personSchema,
+  defaultTeamSettings,
+  teamSettingsSchema,
   type Person,
   type PersonInput,
+  type TeamSettings,
 } from '../shared/business-people.ts';
 import { transaction } from './transaction.ts';
 
@@ -75,6 +78,31 @@ export function createBusinessPeople(options: { pool: Pool; ownerId: string }) {
       updated_at timestamptz NOT NULL DEFAULT now(),
       PRIMARY KEY (owner_id, id)
     )`);
+    await pool.query(`CREATE TABLE IF NOT EXISTS business_team_settings (
+      owner_id text PRIMARY KEY,
+      restrict_to_allowlist boolean NOT NULL DEFAULT false,
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )`);
+  }
+
+  async function settings(client?: Pool | PoolClient): Promise<TeamSettings> {
+    const { rows } = await (client ?? pool).query<{ restrict_to_allowlist: boolean }>(
+      'SELECT restrict_to_allowlist FROM business_team_settings WHERE owner_id = $1',
+      [ownerId],
+    );
+    return rows[0] ? { restrictToAllowlist: rows[0].restrict_to_allowlist } : defaultTeamSettings;
+  }
+
+  async function saveSettings(input: TeamSettings, client?: PoolClient) {
+    const next = teamSettingsSchema.parse(input);
+    return within(client, async (client) => {
+      await client.query(
+        `INSERT INTO business_team_settings (owner_id, restrict_to_allowlist) VALUES ($1, $2)
+         ON CONFLICT (owner_id) DO UPDATE SET restrict_to_allowlist = $2, updated_at = now()`,
+        [ownerId, next.restrictToAllowlist],
+      );
+      return next;
+    });
   }
 
   async function list(kind?: Person['kind']) {
@@ -196,7 +224,7 @@ export function createBusinessPeople(options: { pool: Pool; ownerId: string }) {
     );
   }
 
-  return { initialize, list, get, create, update, remove, registerRoutes };
+  return { initialize, list, get, create, update, remove, settings, saveSettings, registerRoutes };
 }
 
 export type BusinessPeopleService = ReturnType<typeof createBusinessPeople>;
