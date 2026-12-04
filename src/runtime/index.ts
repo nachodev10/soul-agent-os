@@ -149,6 +149,7 @@ const parentTools = new Set([
 ]);
 const parallelTools = new Set([
   'nod',
+  'business',
   'flights',
   'delegate',
   'share_file',
@@ -164,6 +165,7 @@ const orderedTools = new Set([
   'computer',
   'memory',
   'nod',
+  'business',
   'skills',
   'read_source',
   'proactive_issue',
