@@ -1056,6 +1056,7 @@ async function initializeApplication(
     approvals: () => approvals,
     readWorkspaceFile: (turn, path, maxBytes) =>
       workspace.readArtifact(turn.threadId, path, maxBytes, 'attachment'),
+    writeWorkspaceFile: (turn, path, bytes) => workspace.writeArtifact(turn.threadId, path, bytes),
   });
   const businessDashboard = createBusinessDashboard({
     pool,

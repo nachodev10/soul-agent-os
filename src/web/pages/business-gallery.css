@@ -1,0 +1,87 @@
+.business-gallery {
+  display: grid;
+  gap: var(--secondary-section-gap);
+}
+
+.business-gallery-hint {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-control);
+}
+
+.business-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.business-photos > li {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.business-photos img,
+.business-photo-missing {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--input-radius);
+  background: var(--surface-subtle);
+  object-fit: cover;
+}
+
+.business-photo-missing {
+  display: grid;
+  padding: 8px;
+  place-items: center;
+  color: var(--muted-foreground);
+  font-size: var(--text-control);
+  text-align: center;
+}
+
+.business-gallery-grid > li {
+  align-content: start;
+  justify-items: stretch;
+}
+
+.business-gallery-grid select.input {
+  font-family: inherit;
+}
+
+.business-gallery-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.business-gallery-actions > button:not(:last-child) {
+  min-width: 0;
+  padding-inline: 8px;
+}
+
+.business-gallery-actions > :last-child {
+  margin-left: auto;
+}
+
+.business-gallery-frame {
+  position: relative;
+}
+
+.business-gallery-frame > img,
+.business-gallery-frame > .business-photo-missing {
+  display: block;
+}
+
+.business-gallery-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 12px;
+}

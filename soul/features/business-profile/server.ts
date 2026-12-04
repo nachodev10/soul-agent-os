@@ -9,9 +9,12 @@ import {
   businessProfileSchema,
   businessSections,
   businessFields,
+  photoAlbumSchema,
+  photoCaptionMax,
   photoMaxBytes,
   photoMaxCount,
   sniffImage,
+  type PhotoAlbum,
   type BusinessProfile,
   type FieldPath,
   type FieldSource,
@@ -23,6 +26,7 @@ import { afterCommit, transaction } from './transaction.ts';
 export type PhotoInfo = {
   id: string;
   caption: string;
+  album: PhotoAlbum;
   mimeType: string;
   bytes: number;
   addedBy: 'owner' | 'agent';
@@ -41,7 +45,15 @@ const fail = (statusCode: number, message: string): Failure =>
 export const safeBusinessNote = (profile: BusinessProfile) =>
   businessProfileNote(profile, (value) => !unsafe(value));
 
-const captionSchema = z.string().trim().max(200);
+const captionSchema = z.string().trim().max(photoCaptionMax);
+
+export const photoEditSchema = z
+  .strictObject({ caption: captionSchema.optional(), album: photoAlbumSchema.optional() })
+  .refine((edit) => edit.caption !== undefined || edit.album !== undefined, {
+    message: 'Name a caption or an album to change.',
+  });
+
+const photoOrderSchema = z.strictObject({ ids: z.array(z.uuid()).max(photoMaxCount) });
 
 function emptyProfile(): BusinessProfile {
   return Object.fromEntries(
@@ -56,6 +68,7 @@ function photoInfo(row: Record<string, unknown>): PhotoInfo {
   return {
     id: row.id as string,
     caption: row.caption as string,
+    album: photoAlbumSchema.catch('other').parse(row.album),
     mimeType: row.mime_type as string,
     bytes: row.bytes as number,
     addedBy: row.added_by as 'owner' | 'agent',
@@ -65,7 +78,8 @@ function photoInfo(row: Record<string, unknown>): PhotoInfo {
   };
 }
 
-const photoColumns = 'id, caption, mime_type, bytes, added_by, source_url, position, created_at';
+const photoColumns =
+  'id, caption, album, mime_type, bytes, added_by, source_url, position, created_at';
 
 export function createBusinessProfile(options: {
   pool: Pool;
@@ -98,6 +112,9 @@ export function createBusinessProfile(options: {
       created_at timestamptz NOT NULL DEFAULT now(),
       PRIMARY KEY (owner_id, id)
     )`);
+    await pool.query(
+      `ALTER TABLE business_photos ADD COLUMN IF NOT EXISTS album text NOT NULL DEFAULT 'other'`,
+    );
   }
 
   async function read() {
@@ -188,7 +205,7 @@ export function createBusinessProfile(options: {
 
   async function addPhoto(
     bytes: Uint8Array,
-    input: { caption?: string; by: 'owner' | 'agent'; sourceUrl?: string },
+    input: { caption?: string; album?: PhotoAlbum; by: 'owner' | 'agent'; sourceUrl?: string },
     client?: PoolClient,
   ) {
     const mimeType = sniffImage(bytes);
@@ -203,6 +220,7 @@ export function createBusinessProfile(options: {
         `That photo is larger than ${photoMaxBytes / 1024 / 1024} MB. Choose a smaller photo.`,
       );
     const caption = captionSchema.parse(input.caption ?? '');
+    const album = photoAlbumSchema.parse(input.album ?? 'other');
     const id = randomUUID();
     return within(client, async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`business:${ownerId}`]);
@@ -217,13 +235,14 @@ export function createBusinessProfile(options: {
         );
       const { rows } = await client.query(
         `INSERT INTO business_photos
-           (owner_id, id, caption, mime_type, bytes, added_by, source_url, position, data)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           (owner_id, id, caption, album, mime_type, bytes, added_by, source_url, position, data)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
          RETURNING ${photoColumns}`,
         [
           ownerId,
           id,
           caption,
+          album,
           mimeType,
           bytes.byteLength,
           input.by,
@@ -243,6 +262,48 @@ export function createBusinessProfile(options: {
     );
     if (!rows[0]) return undefined;
     return { bytes: rows[0].data as Uint8Array, mimeType: rows[0].mime_type as string };
+  }
+
+  async function updatePhoto(id: string, edit: z.input<typeof photoEditSchema>) {
+    const parsed = photoEditSchema.parse(edit);
+    const { rows } = await pool.query(
+      `UPDATE business_photos
+         SET caption = COALESCE($3, caption), album = COALESCE($4, album)
+       WHERE owner_id = $1 AND id = $2
+       RETURNING ${photoColumns}`,
+      [ownerId, id, parsed.caption ?? null, parsed.album ?? null],
+    );
+    if (!rows[0]) throw fail(404, 'That photo no longer exists.');
+    return photoInfo(rows[0]);
+  }
+
+  async function reorderPhotos(ids: string[]) {
+    const order = photoOrderSchema.parse({ ids }).ids;
+    return transaction(async (client) => {
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`business:${ownerId}`]);
+      const { rows } = await client.query<{ id: string }>(
+        'SELECT id FROM business_photos WHERE owner_id = $1',
+        [ownerId],
+      );
+      const current = new Set(rows.map((row) => row.id));
+      if (
+        new Set(order).size !== order.length ||
+        order.length !== current.size ||
+        order.some((id) => !current.has(id))
+      )
+        throw fail(409, 'The gallery changed since you opened it. Reload it and try again.');
+      await client.query(
+        `UPDATE business_photos AS photo SET position = ordered.position
+         FROM unnest($2::uuid[]) WITH ORDINALITY AS ordered(id, position)
+         WHERE photo.owner_id = $1 AND photo.id = ordered.id`,
+        [ownerId, order],
+      );
+      const { rows: photos } = await client.query(
+        `SELECT ${photoColumns} FROM business_photos WHERE owner_id = $1 ORDER BY position, created_at`,
+        [ownerId],
+      );
+      return photos.map(photoInfo);
+    }, pool);
   }
 
   async function removePhoto(id: string) {
@@ -266,15 +327,31 @@ export function createBusinessProfile(options: {
     app.post('/api/business-profile/photos', async (request, response) => {
       const file = await request.file();
       if (!file) throw fail(400, 'Choose a photo to upload.');
-      const field = file.fields.caption;
-      const caption =
-        field && !Array.isArray(field) && 'value' in field && typeof field.value === 'string'
+      const text = (name: string) => {
+        const field = file.fields[name];
+        return field && !Array.isArray(field) && 'value' in field && typeof field.value === 'string'
           ? field.value
-          : '';
+          : undefined;
+      };
+      const caption = text('caption') ?? '';
+      const album = photoAlbumSchema.optional().parse(text('album') || undefined);
       const bytes = await file.toBuffer();
       response.header('cache-control', 'no-store');
-      return addPhoto(bytes, { caption, by: 'owner' });
+      return addPhoto(bytes, { caption, by: 'owner', ...(album ? { album } : {}) });
     });
+    app.put('/api/business-profile/photos/order', async (request, response) => {
+      const body = photoOrderSchema.parse(request.body);
+      response.header('cache-control', 'no-store');
+      return { photos: await reorderPhotos(body.ids) };
+    });
+    app.patch<{ Params: { id: string } }>(
+      '/api/business-profile/photos/:id',
+      async (request, response) => {
+        const { id } = idParams.parse(request.params);
+        response.header('cache-control', 'no-store');
+        return updatePhoto(id, photoEditSchema.parse(request.body));
+      },
+    );
     app.get<{ Params: { id: string } }>(
       '/api/business-profile/photos/:id',
       async (request, response) => {
@@ -299,7 +376,17 @@ export function createBusinessProfile(options: {
     );
   }
 
-  return { initialize, read, save, addPhoto, photo, removePhoto, registerRoutes };
+  return {
+    initialize,
+    read,
+    save,
+    addPhoto,
+    photo,
+    updatePhoto,
+    reorderPhotos,
+    removePhoto,
+    registerRoutes,
+  };
 }
 
 export type BusinessProfileService = ReturnType<typeof createBusinessProfile>;

@@ -10,14 +10,13 @@ import {
   Loading,
   Notice,
 } from '../components/ui';
-import { api, apiBytes, ApiError, errorMessage } from '../lib/api';
+import { api, ApiError, errorMessage } from '../lib/api';
 import { guardNavigation } from '../lib/navigation';
 import { t } from '../lib/i18n';
 import {
   businessFields,
   businessFieldPaths,
   longMax,
-  photoMaxBytes,
   shortMax,
   type BusinessProfile as Profile,
   type FieldPath,
@@ -25,22 +24,10 @@ import {
   type Section,
 } from '../../shared/business-profile';
 
-type Photo = {
-  id: string;
-  caption: string;
-  mimeType: string;
-  bytes: number;
-  addedBy: 'owner' | 'agent';
-  sourceUrl: string | null;
-  position: number;
-  createdAt: string;
-};
-
 type Snapshot = {
   profile: Profile;
   sources: Partial<Record<FieldPath, FieldSource>>;
   revision: string | null;
-  photos: Photo[];
 };
 
 type Draft = Record<FieldPath, string>;
@@ -91,34 +78,6 @@ function sourceHost(url: string) {
   }
 }
 
-function PhotoImage({ photo }: { photo: Photo }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [failed, setFailed] = useState('');
-  useEffect(() => {
-    const controller = new AbortController();
-    let objectUrl: string | null = null;
-    apiBytes(`/api/business-profile/photos/${photo.id}`, photoMaxBytes, {
-      signal: controller.signal,
-      redirect: 'error',
-    })
-      .then((bytes) => {
-        if (controller.signal.aborted) return;
-        objectUrl = URL.createObjectURL(new Blob([bytes], { type: photo.mimeType }));
-        setUrl(objectUrl);
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setFailed(errorMessage(error));
-      });
-    return () => {
-      controller.abort();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [photo.id, photo.mimeType]);
-  if (failed) return <span className="business-photo-missing">{failed}</span>;
-  if (!url) return <span className="business-photo-missing">{t('Loading…')}</span>;
-  return <img src={url} alt={photo.caption} decoding="async" />;
-}
-
 function SourceNote({ source }: { source?: FieldSource }) {
   if (!source || source.by !== 'agent') return null;
   const host = source.url ? sourceHost(source.url) : null;
@@ -140,11 +99,7 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
   const [error, setError] = useState('');
   const [stale, setStale] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [photoError, setPhotoError] = useState('');
-  const [removing, setRemoving] = useState<string | null>(null);
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
-  const picker = useRef<HTMLInputElement>(null);
   const mounted = useRef(true);
   const allowExit = useRef(false);
 
@@ -167,12 +122,6 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
       if (mounted.current) setLoadError(errorMessage(failure));
       return false;
     }
-  }, []);
-
-  const refreshPhotos = useCallback(async () => {
-    const next = await api<Snapshot>('/api/business-profile');
-    if (mounted.current)
-      setData((current) => (current ? { ...current, photos: next.photos } : current));
   }, []);
 
   useEffect(() => {
@@ -259,35 +208,6 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
     if (await load()) setStale(false);
   }
 
-  async function addPhoto(file: File) {
-    setUploading(true);
-    setPhotoError('');
-    try {
-      const form = new FormData();
-      form.append('caption', '');
-      form.append('file', file);
-      await api('/api/business-profile/photos', { method: 'POST', body: form });
-      await refreshPhotos();
-    } catch (failure) {
-      if (mounted.current) setPhotoError(errorMessage(failure));
-    } finally {
-      if (mounted.current) setUploading(false);
-    }
-  }
-
-  async function removePhoto(id: string) {
-    setRemoving(id);
-    setPhotoError('');
-    try {
-      await api(`/api/business-profile/photos/${id}`, { method: 'DELETE' });
-      await refreshPhotos();
-    } catch (failure) {
-      if (mounted.current) setPhotoError(errorMessage(failure));
-    } finally {
-      if (mounted.current) setRemoving(null);
-    }
-  }
-
   return (
     <div className="business-profile">
       <div className="business-profile-actions secondary-heading-actions">
@@ -349,50 +269,6 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
               })}
             </section>
           ))}
-          <section className="business-card" aria-label={t('Photos')}>
-            <h2>{t('Photos')}</h2>
-            {data.photos.length > 0 && (
-              <ul className="business-photos">
-                {data.photos.map((photo) => (
-                  <li key={photo.id}>
-                    <PhotoImage photo={photo} />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={removing === photo.id}
-                      aria-label={t('Remove {name}', { name: photo.caption || t('photo') })}
-                      onClick={() => void removePhoto(photo.id)}
-                    >
-                      {t('Remove')}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {photoError && <Notice>{photoError}</Notice>}
-            <input
-              ref={picker}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              hidden
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = '';
-                if (file) void addPhoto(file);
-              }}
-            />
-            <div>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={uploading}
-                onClick={() => picker.current?.click()}
-              >
-                {uploading ? t('Adding…') : t('Add photo')}
-              </Button>
-            </div>
-          </section>
         </div>
       )}
       <Dialog

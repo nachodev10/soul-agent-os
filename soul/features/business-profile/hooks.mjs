@@ -4,6 +4,7 @@ export function applyBusinessProfileHooks(edit) {
   'business_profile_get',
   'business_profile_update',
   'business_profile_add_photo',
+  'business_profile_copy_photos',
   'business_dashboard_get',
   'business_dashboard_update',
 ] as const;
@@ -12,7 +13,7 @@ export function applyBusinessProfileHooks(edit) {
   const businessToolLine = '  business: defineTool(';
   const businessTool = `${businessToolLine}
     'business',
-    "The owner's business profile, photos and Business dashboard. Read the business-profile skill first.\\nbusiness_profile_get {} reads the business profile, its revision, sources and photos. business_profile_update {revision, changes:{path:value|null}, urls?:{path:url}} proposes changes to the revision you read; each path is section.field, such as identity.name or contact.phone; legal fields need the url of the page they came from. business_profile_add_photo {workspaceFile, caption?, sourceUrl?} adds a downloaded image. Never invent details; leave a field empty when no page states it.\\nbusiness_dashboard_get {} reads the dashboard layout, its revision and the catalog of cards with one line each. business_dashboard_update {revision, widgets:[{id, size:small|wide}]} proposes a new layout to the revision you read: cards in order, ids only from the catalog, each once.",
+    "The owner's business profile, photos and Business dashboard. Read the business-profile skill first.\\nbusiness_profile_get {} reads the business profile, its revision, sources and photos. business_profile_update {revision, changes:{path:value|null}, urls?:{path:url}} proposes changes to the revision you read; each path is section.field, such as identity.name or contact.phone; legal fields need the url of the page they came from. business_profile_add_photo {workspaceFile, caption?, album?, sourceUrl?} adds an image from the workspace to the gallery; album is premises, products, team, events or other. business_profile_copy_photos {ids} copies up to 10 gallery photos into the workspace so you can view or edit them. Never invent details; leave a field empty when no page states it.\\nbusiness_dashboard_get {} reads the dashboard layout, its revision and the catalog of cards with one line each. business_dashboard_update {revision, widgets:[{id, size:small|wide}]} proposes a new layout to the revision you read: cards in order, ids only from the catalog, each once.",
     Type.Object({
       action: literals(businessActions),
       args: Type.Record(Type.String(), Type.Unknown()),
@@ -52,6 +53,7 @@ export function applyBusinessProfileHooks(edit) {
     approvals: () => approvals,
     readWorkspaceFile: (turn, path, maxBytes) =>
       workspace.readArtifact(turn.threadId, path, maxBytes, 'attachment'),
+    writeWorkspaceFile: (turn, path, bytes) => workspace.writeArtifact(turn.threadId, path, bytes),
   });
 `;
   const agentRequest = "        if (action.startsWith('business_profile_'))\n";

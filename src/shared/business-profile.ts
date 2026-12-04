@@ -107,6 +107,21 @@ export const photoTypes = {
 
 export const photoMaxBytes = 10 * 1024 * 1024;
 export const photoMaxCount = 30;
+export const photoCaptionMax = 200;
+
+export const photoAlbums = ['premises', 'products', 'team', 'events', 'other'] as const;
+export type PhotoAlbum = (typeof photoAlbums)[number];
+export const photoAlbumSchema = z.enum(photoAlbums);
+
+export const photoAlbumLabels: Record<PhotoAlbum, string> = {
+  premises: 'Premises',
+  products: 'Products',
+  team: 'Team',
+  events: 'Events',
+  other: 'Other',
+};
+
+export const photoCopyMax = 10;
 
 const startsWith = (bytes: Uint8Array, prefix: readonly number[]) =>
   bytes.length >= prefix.length && prefix.every((byte, index) => bytes[index] === byte);
