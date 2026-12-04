@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Mail,
+  MessageCircle,
+  Pencil,
+  Phone,
+  Send,
+  Sparkles,
+  UserPlus,
+  type LucideIcon,
+} from 'lucide-react';
+import {
   Button,
   Checkbox,
   Dialog,
@@ -84,18 +94,42 @@ function toPerson(draft: Draft) {
   };
 }
 
-function PersonCard({ person, onEdit }: { person: Person; onEdit(): void }) {
-  const channels = [
-    person.whatsapp && `WhatsApp ${person.whatsapp}`,
-    person.telegram && `Telegram ${person.telegram}`,
-    person.email,
-    person.phone && !person.whatsapp && person.phone,
-  ].filter(Boolean);
+const avatarTones = 6;
+
+function tone(name: string) {
+  let hash = 0;
+  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return hash % avatarTones;
+}
+
+function initials(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
   return (
-    <li className="business-person">
+    (words[0]?.charAt(0) ?? '') + (words.length > 1 ? words.at(-1)!.charAt(0) : '')
+  ).toUpperCase();
+}
+
+function PersonCard({ person, onEdit }: { person: Person; onEdit(): void }) {
+  const channels: { key: string; icon: LucideIcon; label: string; text: string }[] = [
+    person.whatsapp && {
+      key: 'whatsapp',
+      icon: MessageCircle,
+      label: t('WhatsApp'),
+      text: person.whatsapp,
+    },
+    person.telegram && { key: 'telegram', icon: Send, label: t('Telegram'), text: person.telegram },
+    person.email && { key: 'email', icon: Mail, label: t('Email'), text: person.email },
+    person.phone &&
+      !person.whatsapp && { key: 'phone', icon: Phone, label: t('Phone'), text: person.phone },
+  ].filter((channel) => !!channel);
+  return (
+    <li className={`business-person business-person-${person.role}`}>
       <div className="business-person-head">
-        <span className="business-person-avatar" aria-hidden="true">
-          {person.name.trim().charAt(0).toUpperCase()}
+        <span
+          className={`business-person-avatar business-person-tone-${tone(person.name)}`}
+          aria-hidden="true"
+        >
+          {initials(person.name)}
         </span>
         <div className="business-person-title">
           <strong>{person.name}</strong>
@@ -106,21 +140,46 @@ function PersonCard({ person, onEdit }: { person: Person; onEdit(): void }) {
         </span>
       </div>
       {person.approves.length > 0 && (
-        <p className="business-person-line">
-          {t('Approves: {list}', {
-            list: person.approves.map((category) => t(approvalCategoryLabels[category])).join(', '),
-          })}
-        </p>
+        <div className="business-person-approves-list">
+          <span className="business-person-label">{t('Approves')}</span>
+          <ul>
+            {person.approves.map((category) => (
+              <li key={category}>{t(approvalCategoryLabels[category])}</li>
+            ))}
+          </ul>
+        </div>
       )}
-      {channels.length > 0 && <p className="business-person-line">{channels.join(' · ')}</p>}
+      {channels.length > 0 && (
+        <ul className="business-person-channels">
+          {channels.map(({ key, icon: Icon, label, text }) => (
+            <li key={key}>
+              <Icon size={15} strokeWidth={1.75} aria-label={label} role="img" />
+              <span>{text}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {person.chatAccess && (
-        <p className="business-person-line">
+        <p className="business-person-chat">
+          <span aria-hidden="true" />
           {t('Can talk to Soul in groups once team mode is on')}
         </p>
       )}
       <div className="business-person-actions">
-        {person.addedBy === 'agent' && <span className="field-hint">{t('Added by Soul')}</span>}
-        <Button type="button" variant="outline" size="sm" onClick={onEdit}>
+        {person.addedBy === 'agent' && (
+          <span className="business-person-agent">
+            <Sparkles size={12} strokeWidth={2} aria-hidden="true" />
+            {t('Added by Soul')}
+          </span>
+        )}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label={t('Edit {name}', { name: person.name })}
+          onClick={onEdit}
+        >
+          <Pencil size={14} strokeWidth={1.75} aria-hidden="true" />
           {t('Edit')}
         </Button>
       </div>
@@ -225,6 +284,7 @@ export function BusinessTeam({ active, onAsk }: { active: boolean; onAsk(text: s
           {t('Ask Soul to set up the team')}
         </Button>
         <Button type="button" disabled={!people} onClick={() => open('new')}>
+          <UserPlus size={16} strokeWidth={1.75} aria-hidden="true" />
           {t('Add person')}
         </Button>
       </div>

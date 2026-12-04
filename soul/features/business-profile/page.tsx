@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Building2, Clock, MapPin, MessageCircle, Scale, type LucideIcon } from 'lucide-react';
 import {
   Button,
   Dialog,
@@ -32,12 +33,12 @@ type Snapshot = {
 
 type Draft = Record<FieldPath, string>;
 
-const cards: { section: Section; title: string }[] = [
-  { section: 'identity', title: 'Business' },
-  { section: 'legal', title: 'Legal' },
-  { section: 'location', title: 'Location' },
-  { section: 'contact', title: 'Contact' },
-  { section: 'operations', title: 'Hours & policies' },
+const cards: { section: Section; title: string; icon: LucideIcon; full?: boolean }[] = [
+  { section: 'identity', title: 'Business', icon: Building2, full: true },
+  { section: 'location', title: 'Location', icon: MapPin },
+  { section: 'contact', title: 'Contact', icon: MessageCircle },
+  { section: 'legal', title: 'Legal', icon: Scale, full: true },
+  { section: 'operations', title: 'Hours & policies', icon: Clock, full: true },
 ];
 
 const labels: Record<string, string> = {
@@ -89,6 +90,29 @@ function SourceNote({ source }: { source?: FieldSource }) {
         {host}
       </a>
     </span>
+  );
+}
+
+function ProfileSummary({ draft }: { draft: Draft }) {
+  const filled = businessFieldPaths.filter((path) => draft[path].trim() !== '').length;
+  const total = businessFieldPaths.length;
+  const ratio = total ? filled / total : 0;
+  return (
+    <section className="business-card business-profile-summary" aria-label={t('Profile')}>
+      <div>
+        <strong>
+          {t('Your profile is {percent}% complete', { percent: Math.round(ratio * 100) })}
+        </strong>
+        <span
+          className="business-meter"
+          aria-hidden="true"
+          style={{ '--meter': ratio } as CSSProperties}
+        >
+          <span />
+        </span>
+        <p>{t('Soul uses these details to answer customers, quote and post on your behalf.')}</p>
+      </div>
+    </section>
   );
 }
 
@@ -242,34 +266,63 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
       {!data || !draft ? (
         !loadError && <Loading />
       ) : (
-        <div className="business-cards">
-          {cards.map(({ section, title }) => (
-            <section key={section} className="business-card" aria-label={t(title)}>
-              <h2>{t(title)}</h2>
-              {businessFields[section].map((field) => {
-                const path = `${section}.${field.key}` as FieldPath;
-                const common = {
-                  value: draft[path],
-                  maxLength: field.long ? longMax : shortMax,
-                  onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-                    setDraft({ ...draft, [path]: event.target.value }),
-                };
-                return (
-                  <div key={path} className="business-field">
-                    <Field label={label(field.key)}>
-                      {field.long ? (
-                        <textarea className="input" rows={4} {...common} />
-                      ) : (
-                        <Input {...common} />
-                      )}
-                    </Field>
-                    <SourceNote source={data.sources[path]} />
+        <>
+          <ProfileSummary draft={draft} />
+          <div className="business-cards">
+            {cards.map(({ section, title, icon: Icon, full }) => {
+              const fields = businessFields[section];
+              const filled = fields.filter(
+                (field) => draft[`${section}.${field.key}` as FieldPath].trim() !== '',
+              ).length;
+              return (
+                <section
+                  key={section}
+                  className={`business-card${full ? ' business-card-full' : ''}`}
+                  aria-label={t(title)}
+                >
+                  <div className="business-section-head">
+                    <span className="business-section-icon" aria-hidden="true">
+                      <Icon size={18} strokeWidth={1.75} />
+                    </span>
+                    <h2>{t(title)}</h2>
+                    <span
+                      className={`business-section-count${filled === fields.length ? ' business-section-count-done' : ''}`}
+                    >
+                      {t('{filled} of {total}', { filled, total: fields.length })}
+                    </span>
                   </div>
-                );
-              })}
-            </section>
-          ))}
-        </div>
+                  <div className="business-fields">
+                    {fields.map((field) => {
+                      const path = `${section}.${field.key}` as FieldPath;
+                      const common = {
+                        value: draft[path],
+                        maxLength: field.long ? longMax : shortMax,
+                        onChange: (
+                          event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+                        ) => setDraft({ ...draft, [path]: event.target.value }),
+                      };
+                      return (
+                        <div
+                          key={path}
+                          className={`business-field${field.long && section === 'identity' ? ' business-field-long' : ''}`}
+                        >
+                          <Field label={label(field.key)}>
+                            {field.long ? (
+                              <textarea className="input" rows={4} {...common} />
+                            ) : (
+                              <Input {...common} />
+                            )}
+                          </Field>
+                          <SourceNote source={data.sources[path]} />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        </>
       )}
       <Dialog
         open={leaving !== null}
