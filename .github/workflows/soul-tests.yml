@@ -44,5 +44,6 @@ jobs:
       - run: pnpm run lint
       - run: pnpm test
       - run: node --test soul/site/build.test.mjs
+      - run: node --test soul/patches.test.mjs
       - name: Soul changes apply once and stay applied
         run: node soul/apply.mjs && git diff --exit-code && test -z "$(git status --porcelain)"

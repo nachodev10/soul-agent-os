@@ -11,6 +11,7 @@ import {
 import { join, dirname, extname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyBusinessProfileHooks } from './features/business-profile/hooks.mjs';
+import { applyPatches } from './patches.mjs';
 
 const soul = dirname(fileURLToPath(import.meta.url));
 const root = dirname(soul);
@@ -250,8 +251,12 @@ copy('README.md', 'README.md');
 copy('MODIFICATIONS.md', 'MODIFICATIONS.md');
 applyBusinessProfileHooks(edit);
 
+const patches = applyPatches(root);
+for (const name of patches.applied) changed.add(`soul/patches/${name}`);
+for (const { name, detail } of patches.failed) misses.push(`soul/patches/${name}: ${detail}`);
+
 if (misses.length) {
-  console.error('Soul branding: these hooks no longer match upstream and need a look:');
+  console.error('Soul branding: these hooks or patches no longer match upstream and need a look:');
   for (const miss of misses) console.error(`  - ${miss}`);
   process.exitCode = 1;
 }
