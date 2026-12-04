@@ -43,20 +43,45 @@
 }
 
 .business-gallery-grid > li {
+  align-content: start;
   justify-items: stretch;
 }
 
 .business-gallery-grid select.input {
-  font: inherit;
+  font-family: inherit;
 }
 
 .business-gallery-actions {
   display: flex;
-  flex-wrap: wrap;
   gap: 4px;
   align-items: center;
 }
 
+.business-gallery-actions > button:not(:last-child) {
+  min-width: 0;
+  padding-inline: 8px;
+}
+
 .business-gallery-actions > :last-child {
   margin-left: auto;
+}
+
+.business-gallery-frame {
+  position: relative;
+}
+
+.business-gallery-frame > img,
+.business-gallery-frame > .business-photo-missing {
+  display: block;
+}
+
+.business-gallery-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 12px;
 }

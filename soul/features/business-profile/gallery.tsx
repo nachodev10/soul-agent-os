@@ -271,7 +271,12 @@ export function BusinessGallery({ active, onAsk }: { active: boolean; onAsk(text
                   const disabled = busy !== null;
                   return (
                     <li key={photo.id}>
-                      <PhotoImage photo={photo} />
+                      <div className="business-gallery-frame">
+                        <PhotoImage photo={photo} />
+                        {photo.addedBy === 'agent' && (
+                          <span className="business-gallery-badge">{t('Added by Soul')}</span>
+                        )}
+                      </div>
                       <Caption
                         photo={photo}
                         disabled={disabled}
@@ -292,9 +297,6 @@ export function BusinessGallery({ active, onAsk }: { active: boolean; onAsk(text
                           </option>
                         ))}
                       </select>
-                      {photo.addedBy === 'agent' && (
-                        <span className="field-hint">{t('Added by Soul')}</span>
-                      )}
                       <div className="business-gallery-actions">
                         <Button
                           type="button"
