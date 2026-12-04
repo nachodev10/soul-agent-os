@@ -18,6 +18,7 @@ import {
   type WidgetId,
   type WidgetResult,
 } from '../shared/business-dashboard.ts';
+import { automationsCard } from '../shared/business-automations.ts';
 import type { BusinessProfile } from '../shared/business-profile.ts';
 import { transaction } from './transaction.ts';
 
@@ -27,6 +28,7 @@ export type DashboardSources = {
   approvals(): Promise<{ pending: number }>;
   spend(): Promise<Spend>;
   activity(limit: number): Promise<Activity[]>;
+  scheduleTitles(): Promise<{ id: string; title: string; enabled: boolean }[]>;
 };
 
 type Failure = Error & { statusCode: number; notRun: true };
@@ -102,7 +104,10 @@ export function createBusinessDashboard(options: {
     const widgets: Partial<Record<WidgetId, WidgetResult>> = {};
     const tasks: Promise<void>[] = [];
     const load = <
-      K extends Exclude<WidgetId, 'pending_approvals' | 'profile_completeness' | 'business_card'>,
+      K extends Exclude<
+        WidgetId,
+        'pending_approvals' | 'profile_completeness' | 'business_card' | 'automations'
+      >,
     >(
       id: K,
       run: () => Promise<WidgetData[K]>,
@@ -118,6 +123,15 @@ export function createBusinessDashboard(options: {
     load('upcoming_schedules', () => sources.schedules());
     load('month_spend', () => sources.spend());
     load('recent_activity', async () => ({ items: await sources.activity(activityLimit) }));
+    if (has('automations'))
+      tasks.push(
+        attempt(async () => {
+          if (!profileResult.ok) throw new Error(profileResult.error);
+          return automationsCard(profileResult.data.profile, await sources.scheduleTitles());
+        }).then((result) => {
+          widgets.automations = result;
+        }),
+      );
     await Promise.all(tasks);
 
     if (has('pending_approvals')) widgets.pending_approvals = approvalsResult;

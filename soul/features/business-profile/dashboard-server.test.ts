@@ -88,6 +88,10 @@ const databaseTest = (
             count('activity');
             return [];
           },
+          scheduleTitles: async () => {
+            count('scheduleTitles');
+            return [{ id: 'schedule-1', title: 'Reply to new reviews', enabled: true }];
+          },
         },
       });
       await dashboard.initialize();
@@ -158,9 +162,25 @@ databaseTest('a failing source only fails its own card', async ({ open, stubs })
     'upcoming_schedules',
     'month_spend',
     'recent_activity',
+    'automations',
   ] as const)
     assert.equal(widgets[id]?.ok, true, id);
 });
+
+databaseTest(
+  'the automations card marks templates that already have a schedule',
+  async ({ open }) => {
+    const dashboard = await open('owner-a');
+    const { widgets } = await dashboard.read();
+    const card = widgets.automations;
+    assert.equal(card?.ok, true);
+    const items = (
+      card as { ok: true; data: { items: { id: string; scheduleId: string | null }[] } }
+    ).data.items;
+    assert.equal(items.find((item) => item.id === 'review_replies')?.scheduleId, 'schedule-1');
+    assert.equal(items.find((item) => item.id === 'weekly_report')?.scheduleId, null);
+  },
+);
 
 databaseTest('sources of cards outside the layout are not called', async ({ open, stubs }) => {
   const dashboard = await open('owner-a');

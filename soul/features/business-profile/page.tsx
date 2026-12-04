@@ -12,6 +12,7 @@ import {
 } from '../components/ui';
 import { api, apiBytes, ApiError, errorMessage } from '../lib/api';
 import { guardNavigation } from '../lib/navigation';
+import { t } from '../lib/i18n';
 import {
   businessFields,
   businessFieldPaths,
@@ -64,9 +65,9 @@ const askText =
 const staleText = 'Someone changed this profile. Reload to see the latest version.';
 
 function label(key: string) {
-  if (labels[key]) return labels[key];
+  if (labels[key]) return t(labels[key]);
   const words = key.replace(/([A-Z])/g, ' $1').toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  return t(words.charAt(0).toUpperCase() + words.slice(1));
 }
 
 function valueAt(profile: Profile, path: FieldPath) {
@@ -114,17 +115,17 @@ function PhotoImage({ photo }: { photo: Photo }) {
     };
   }, [photo.id, photo.mimeType]);
   if (failed) return <span className="business-photo-missing">{failed}</span>;
-  if (!url) return <span className="business-photo-missing">Loading…</span>;
+  if (!url) return <span className="business-photo-missing">{t('Loading…')}</span>;
   return <img src={url} alt={photo.caption} decoding="async" />;
 }
 
 function SourceNote({ source }: { source?: FieldSource }) {
   if (!source || source.by !== 'agent') return null;
   const host = source.url ? sourceHost(source.url) : null;
-  if (!source.url || !host) return <span className="field-hint">Added by Soul</span>;
+  if (!source.url || !host) return <span className="field-hint">{t('Added by Soul')}</span>;
   return (
     <span className="field-hint">
-      Added by Soul from{' '}
+      {t('Added by Soul from')}{' '}
       <a href={source.url} target="_blank" rel="noopener noreferrer">
         {host}
       </a>
@@ -291,21 +292,21 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
     <div className="business-profile">
       <div className="business-profile-actions secondary-heading-actions">
         <Button type="button" variant="outline" onClick={() => requestExit(() => onAsk(askText))}>
-          Ask Soul to fill it in
+          {t('Ask Soul to fill it in')}
         </Button>
         <Button
           type="button"
           disabled={!changed.length || saving || stale}
           onClick={() => void save()}
         >
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? t('Saving…') : t('Save')}
         </Button>
       </div>
       {stale && (
         <Notice>
-          {staleText}{' '}
+          {t(staleText)}{' '}
           <Button type="button" variant="outline" size="sm" onClick={() => void reload()}>
-            Reload
+            {t('Reload')}
           </Button>
         </Notice>
       )}
@@ -314,7 +315,7 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
         <>
           <Notice>{loadError}</Notice>
           <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
-            Retry
+            {t('Retry')}
           </Button>
         </>
       )}
@@ -323,8 +324,8 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
       ) : (
         <div className="business-cards">
           {cards.map(({ section, title }) => (
-            <section key={section} className="business-card" aria-label={title}>
-              <h2>{title}</h2>
+            <section key={section} className="business-card" aria-label={t(title)}>
+              <h2>{t(title)}</h2>
               {businessFields[section].map((field) => {
                 const path = `${section}.${field.key}` as FieldPath;
                 const common = {
@@ -348,8 +349,8 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
               })}
             </section>
           ))}
-          <section className="business-card" aria-label="Photos">
-            <h2>Photos</h2>
+          <section className="business-card" aria-label={t('Photos')}>
+            <h2>{t('Photos')}</h2>
             {data.photos.length > 0 && (
               <ul className="business-photos">
                 {data.photos.map((photo) => (
@@ -360,10 +361,10 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
                       variant="outline"
                       size="sm"
                       disabled={removing === photo.id}
-                      aria-label={`Remove ${photo.caption || 'photo'}`}
+                      aria-label={t('Remove {name}', { name: photo.caption || t('photo') })}
                       onClick={() => void removePhoto(photo.id)}
                     >
-                      Remove
+                      {t('Remove')}
                     </Button>
                   </li>
                 ))}
@@ -388,7 +389,7 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
                 disabled={uploading}
                 onClick={() => picker.current?.click()}
               >
-                {uploading ? 'Adding…' : 'Add photo'}
+                {uploading ? t('Adding…') : t('Add photo')}
               </Button>
             </div>
           </section>
@@ -401,20 +402,20 @@ export function BusinessProfile({ onAsk }: { onAsk(text: string): void }) {
         }}
       >
         <DialogContent>
-          <DialogTitle>Save your changes?</DialogTitle>
+          <DialogTitle>{t('Save your changes?')}</DialogTitle>
           <DialogDescription>
-            Your edits to the business profile haven’t been saved yet.
+            {t('Your edits to the business profile haven’t been saved yet.')}
           </DialogDescription>
           {error && <Notice>{error}</Notice>}
           <div className="dialog-actions">
             <Button variant="ghost" disabled={saving} onClick={() => setLeaving(null)}>
-              Keep editing
+              {t('Keep editing')}
             </Button>
             <Button variant="secondary" disabled={saving} onClick={discardAndLeave}>
-              Discard
+              {t('Discard')}
             </Button>
             <Button disabled={saving} onClick={() => void saveAndLeave()}>
-              {saving ? 'Saving…' : 'Save and continue'}
+              {saving ? t('Saving…') : t('Save and continue')}
             </Button>
           </div>
         </DialogContent>

@@ -7,6 +7,7 @@ import { api, ApiError, errorMessage } from '../lib/api';
 import { formatDateTime, useDateFormat, type DateFormat } from '../lib/date-format';
 import { money } from '../lib/money';
 import { cn } from '../lib/utils';
+import { t } from '../lib/i18n';
 import {
   defaultLayout,
   widgetCatalog,
@@ -18,6 +19,13 @@ import {
   type WidgetId,
   type WidgetResult,
 } from '../../shared/business-dashboard';
+import {
+  automationSchedule,
+  automationTemplates,
+  kindLabels,
+  needLabels,
+  type AutomationId,
+} from '../../shared/business-automations';
 import { BusinessProfile } from './business';
 import './business-hub.css';
 
@@ -27,7 +35,7 @@ const arrangeText =
   'Propose a layout for my business dashboard that fits my business profile, using your dashboard tools, and explain why you chose it.';
 
 function plural(count: number, one: string, many: string) {
-  return `${count} ${count === 1 ? one : many}`;
+  return t(count === 1 ? one : many, { count });
 }
 
 function Empty({ children }: { children: ReactNode }) {
@@ -43,34 +51,141 @@ function Figure({ value, label }: { value: ReactNode; label?: ReactNode }) {
   );
 }
 
+function Automations({
+  card,
+  format,
+  onProfile,
+  onChanged,
+}: {
+  card: WidgetData['automations'];
+  format: DateFormat;
+  onProfile(): void;
+  onChanged(): Promise<void>;
+}) {
+  const [busy, setBusy] = useState<AutomationId | null>(null);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState('');
+
+  async function turnOn(id: AutomationId) {
+    setBusy(id);
+    setError('');
+    setDone('');
+    try {
+      await api('/api/schedules', {
+        method: 'POST',
+        body: JSON.stringify(automationSchedule(id, format.timeZone)),
+        signal: AbortSignal.timeout(10000),
+      });
+      setDone(
+        t('{name} is on. You can change it in Scheduled.', {
+          name: t(automationTemplates[id].title),
+        }),
+      );
+      await onChanged();
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <>
+      {card.kind ? (
+        <p className="business-widget-note">
+          {t('Picked for {kind}.', { kind: t(kindLabels[card.kind]) })}
+        </p>
+      ) : (
+        <p className="business-widget-note">
+          {t('Add your industry in Profile and Soul will pick the ones that fit your business.')}
+        </p>
+      )}
+      <ul className="business-automations">
+        {card.items.map((item) => {
+          const template = automationTemplates[item.id];
+          const missing = item.missing.map((path) => t(needLabels[path] ?? path));
+          return (
+            <li key={item.id}>
+              <div>
+                <strong>
+                  {t(template.title)}
+                  {item.recommended && !item.scheduleId && (
+                    <span className="business-automation-badge">{t('Recommended')}</span>
+                  )}
+                </strong>
+                <span>{t(template.description)}</span>
+                <span className="business-widget-note">
+                  {t(template.when)}
+                  {missing.length > 0 && !item.scheduleId && (
+                    <>
+                      {' · '}
+                      <button type="button" className="business-link" onClick={onProfile}>
+                        {t('Add {fields} to your profile', { fields: missing.join(', ') })}
+                      </button>{' '}
+                      {t('for better results')}
+                    </>
+                  )}
+                </span>
+              </div>
+              {item.scheduleId ? (
+                <span className="business-automation-state">
+                  {item.enabled ? t('On') : t('Paused')}
+                </span>
+              ) : (
+                <Button
+                  type="button"
+                  variant={item.recommended ? 'default' : 'outline'}
+                  size="sm"
+                  aria-label={t('Turn on {name}', { name: t(template.title) })}
+                  disabled={busy !== null}
+                  onClick={() => void turnOn(item.id)}
+                >
+                  {busy === item.id ? t('Turning on…') : t('Turn on')}
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="sr-only" role="status" aria-live="polite">
+        {done}
+      </p>
+      {done && <p className="business-widget-note">{done}</p>}
+      {error && <Notice>{error}</Notice>}
+    </>
+  );
+}
+
 function WidgetBody({
   id,
   data,
   format,
   onProfile,
+  onChanged,
 }: {
   id: WidgetId;
   data: unknown;
   format: DateFormat;
   onProfile(): void;
+  onChanged(): Promise<void>;
 }) {
   switch (id) {
     case 'pending_approvals': {
       const { pending } = data as WidgetData['pending_approvals'];
-      if (!pending) return <Empty>Nothing waiting for you</Empty>;
-      return <Figure value={pending} label="waiting for your approval" />;
+      if (!pending) return <Empty>{t('Nothing waiting for you')}</Empty>;
+      return <Figure value={pending} label={t('waiting for your approval')} />;
     }
     case 'profile_completeness': {
       const { filled, total, photos } = data as WidgetData['profile_completeness'];
       return (
         <>
           <Figure
-            value={`${filled} of ${total} fields`}
-            label={plural(photos, 'photo', 'photos')}
+            value={t('{filled} of {total} fields', { filled, total })}
+            label={plural(photos, '{count} photo', '{count} photos')}
           />
           <div>
             <Button type="button" variant="outline" size="sm" onClick={onProfile}>
-              {filled === total ? 'View profile' : 'Complete profile'}
+              {filled === total ? t('View profile') : t('Complete profile')}
             </Button>
           </div>
         </>
@@ -78,20 +193,21 @@ function WidgetBody({
     }
     case 'open_tasks': {
       const { open, waiting, doneLast7Days } = data as WidgetData['open_tasks'];
-      const done = doneLast7Days ? `${doneLast7Days} done this week` : null;
+      const done = doneLast7Days ? t('{count} done this week', { count: doneLast7Days }) : null;
       if (!open)
         return (
           <>
-            <Empty>No open tasks. Ask Soul in chat to take something on.</Empty>
+            <Empty>{t('No open tasks. Ask Soul in chat to take something on.')}</Empty>
             {done && <p className="business-widget-note">{done}</p>}
           </>
         );
       return (
         <>
-          <Figure value={open} label="open" />
+          <Figure value={open} label={t('open')} />
           <p className="business-widget-note">
-            {[waiting ? `${waiting} need you` : null, done].filter(Boolean).join(' · ') ||
-              'Soul is on it'}
+            {[waiting ? t('{count} need you', { count: waiting }) : null, done]
+              .filter(Boolean)
+              .join(' · ') || t('Soul is on it')}
           </p>
         </>
       );
@@ -99,12 +215,14 @@ function WidgetBody({
     case 'upcoming_schedules': {
       const { active, next } = data as WidgetData['upcoming_schedules'];
       if (!active)
-        return <Empty>No schedules yet. Ask Soul in chat or add one in Scheduled.</Empty>;
+        return <Empty>{t('No schedules yet. Ask Soul in chat or add one in Scheduled.')}</Empty>;
       return (
         <>
-          <Figure value={active} label="active" />
+          <Figure value={active} label={t('active')} />
           <p className="business-widget-note">
-            {next ? `Next: ${next.title}, ${formatDateTime(next.at, format)}` : 'No runs coming up'}
+            {next
+              ? t('Next: {title}, {at}', { title: next.title, at: formatDateTime(next.at, format) })
+              : t('No runs coming up')}
           </p>
         </>
       );
@@ -114,13 +232,14 @@ function WidgetBody({
       return (
         <Figure
           value={money(monthUsd)}
-          label={limitUsd === null ? undefined : `of ${money(limitUsd)} limit`}
+          label={limitUsd === null ? undefined : t('of {limit} limit', { limit: money(limitUsd) })}
         />
       );
     }
     case 'recent_activity': {
       const { items } = data as WidgetData['recent_activity'];
-      if (!items.length) return <Empty>No activity yet. What Soul does will show up here.</Empty>;
+      if (!items.length)
+        return <Empty>{t('No activity yet. What Soul does will show up here.')}</Empty>;
       return (
         <ul className="business-activity">
           {items.map((item, index) => (
@@ -140,10 +259,10 @@ function WidgetBody({
       if (!card.name && !lines.length)
         return (
           <>
-            <Empty>No details yet. Add them in Profile.</Empty>
+            <Empty>{t('No details yet. Add them in Profile.')}</Empty>
             <div>
               <Button type="button" variant="outline" size="sm" onClick={onProfile}>
-                Open profile
+                {t('Open profile')}
               </Button>
             </div>
           </>
@@ -157,23 +276,36 @@ function WidgetBody({
         </div>
       );
     }
+    case 'automations':
+      return (
+        <Automations
+          card={data as WidgetData['automations']}
+          format={format}
+          onProfile={onProfile}
+          onChanged={onChanged}
+        />
+      );
   }
 }
 
 function Attention({ items, onProfile }: { items: AttentionItem[]; onProfile(): void }) {
   if (!items.length) return null;
   return (
-    <ul className="business-attention" aria-label="Needs your attention">
+    <ul className="business-attention" aria-label={t('Needs your attention')}>
       {items.map((item) =>
         item.kind === 'approvals' ? (
           <li key={item.kind}>
-            {plural(item.count, 'action is', 'actions are')} waiting for your approval.
+            {plural(
+              item.count,
+              '{count} action is waiting for your approval.',
+              '{count} actions are waiting for your approval.',
+            )}
           </li>
         ) : (
           <li key={item.kind}>
-            <span>Your business profile is mostly empty.</span>
+            <span>{t('Your business profile is mostly empty.')}</span>
             <Button type="button" variant="outline" size="sm" onClick={onProfile}>
-              Complete profile
+              {t('Complete profile')}
             </Button>
           </li>
         ),
@@ -187,7 +319,7 @@ function RetryNotice({ error, onRetry }: { error: string; onRetry(): void }) {
     <Notice>
       {error}{' '}
       <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-        Try again
+        {t('Try again')}
       </Button>
     </Notice>
   );
@@ -301,7 +433,7 @@ function Overview({
     const edge = by < 0 ? target === 0 : target === draft.length - 1;
     const control = edge ? back : forward;
     focusNext.current = controlSelector(widget.id, control);
-    announce(`Moved to position ${target + 1}`);
+    announce(t('Moved to position {position}', { position: target + 1 }));
   }
 
   function resize(index: number) {
@@ -369,7 +501,7 @@ function Overview({
               disabled={saving}
               onClick={() => onAsk(arrangeText)}
             >
-              Ask Soul to arrange it
+              {t('Ask Soul to arrange it')}
             </Button>
             <Button
               type="button"
@@ -377,10 +509,10 @@ function Overview({
               disabled={saving}
               onClick={() => change(defaultLayout.map((widget) => ({ ...widget })))}
             >
-              Reset to default
+              {t('Reset to default')}
             </Button>
             <Button type="button" variant="outline" disabled={saving} onClick={cancel}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               type="button"
@@ -388,12 +520,12 @@ function Overview({
               disabled={saving || !!stale}
               onClick={() => void done()}
             >
-              {saving ? 'Saving…' : 'Done'}
+              {saving ? t('Saving…') : t('Done')}
             </Button>
           </>
         ) : (
           <Button type="button" variant="outline" data-control="customize" onClick={start}>
-            Customize
+            {t('Customize')}
           </Button>
         )}
       </div>
@@ -410,7 +542,7 @@ function Overview({
             data-control="reload"
             onClick={() => void reload()}
           >
-            Reload
+            {t('Reload')}
           </Button>
         </Notice>
       )}
@@ -419,10 +551,10 @@ function Overview({
       <Attention items={snapshot.attention} onProfile={onProfile} />
       {!editing && !layout.length && (
         <div className="business-widgets-empty">
-          <Empty>No cards yet. Customize to add some.</Empty>
+          <Empty>{t('No cards yet. Customize to add some.')}</Empty>
           <div>
             <Button type="button" variant="outline" size="sm" onClick={start}>
-              Customize
+              {t('Customize')}
             </Button>
           </div>
         </div>
@@ -432,15 +564,21 @@ function Overview({
           const result: WidgetResult | undefined = snapshot.widgets[id];
           if (!result && !editing) return null;
           const body = !result ? (
-            <Empty>Shows after you save</Empty>
+            <Empty>{t('Shows after you save')}</Empty>
           ) : result.ok ? (
-            <WidgetBody id={id} data={result.data} format={format} onProfile={onProfile} />
+            <WidgetBody
+              id={id}
+              data={result.data}
+              format={format}
+              onProfile={onProfile}
+              onChanged={onRetry}
+            />
           ) : (
             <div className="business-widget-error">
               <p>{result.error}</p>
               <div>
                 <Button type="button" variant="outline" size="sm" onClick={retry}>
-                  Try again
+                  {t('Try again')}
                 </Button>
               </div>
             </div>
@@ -449,10 +587,10 @@ function Overview({
             <section
               key={id}
               className={cn('business-widget', `business-widget-${size}`)}
-              aria-label={widgetCatalog[id].title}
+              aria-label={t(widgetCatalog[id].title)}
               data-widget={id}
             >
-              <h2>{widgetCatalog[id].title}</h2>
+              <h2>{t(widgetCatalog[id].title)}</h2>
               {editing ? (
                 <>
                   <div className="business-widget-tools">
@@ -464,7 +602,7 @@ function Overview({
                       disabled={saving || index === 0}
                       onClick={() => move(index, -1)}
                     >
-                      Move up
+                      {t('Move up')}
                     </Button>
                     <Button
                       type="button"
@@ -474,7 +612,7 @@ function Overview({
                       disabled={saving || index === layout.length - 1}
                       onClick={() => move(index, 1)}
                     >
-                      Move down
+                      {t('Move down')}
                     </Button>
                     <Button
                       type="button"
@@ -483,7 +621,7 @@ function Overview({
                       disabled={saving}
                       onClick={() => resize(index)}
                     >
-                      {size === 'wide' ? 'Make small' : 'Make wide'}
+                      {size === 'wide' ? t('Make small') : t('Make wide')}
                     </Button>
                     <Button
                       type="button"
@@ -492,7 +630,7 @@ function Overview({
                       disabled={saving}
                       onClick={() => hide(index)}
                     >
-                      Hide
+                      {t('Hide')}
                     </Button>
                   </div>
                   <div className="business-widget-preview" inert>
@@ -509,31 +647,31 @@ function Overview({
       {editing && (
         <section className="business-add" aria-labelledby={addId}>
           <h2 id={addId} tabIndex={-1} data-control="add-heading">
-            Add a card
+            {t('Add a card')}
           </h2>
           {missing.length ? (
             <ul>
               {missing.map((id) => (
                 <li key={id}>
                   <div>
-                    <strong>{widgetCatalog[id].title}</strong>
-                    <span>{widgetCatalog[id].description}</span>
+                    <strong>{t(widgetCatalog[id].title)}</strong>
+                    <span>{t(widgetCatalog[id].description)}</span>
                   </div>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    aria-label={`Add ${widgetCatalog[id].title}`}
+                    aria-label={t('Add {card}', { card: t(widgetCatalog[id].title) })}
                     disabled={saving}
                     onClick={() => add(id)}
                   >
-                    Add
+                    {t('Add')}
                   </Button>
                 </li>
               ))}
             </ul>
           ) : (
-            <Empty>Every card is on your dashboard.</Empty>
+            <Empty>{t('Every card is on your dashboard.')}</Empty>
           )}
         </section>
       )}
@@ -561,11 +699,11 @@ export function Business({ onAsk }: { onAsk(text: string): void }) {
         id={id}
         panelId={`${id}-panel`}
         className="business-tabs"
-        label="Business views"
+        label={t('Business views')}
         value={tab}
         items={[
-          { value: 'overview', label: 'Overview' },
-          { value: 'profile', label: 'Profile' },
+          { value: 'overview', label: t('Overview') },
+          { value: 'profile', label: t('Profile') },
         ]}
         onValueChange={select}
       />

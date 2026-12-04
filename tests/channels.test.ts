@@ -1309,7 +1309,10 @@ test(
               const fallback = delivered[0].content.text as string;
               for (const line of answer.replaceAll('**', '').split('\n'))
                 assert.ok(fallback.includes(line));
-              assert.equal(delivered[1].content.text, `The file ${file.name} is available in Soul.`);
+              assert.equal(
+                delivered[1].content.text,
+                `The file ${file.name} is available in Soul.`,
+              );
               assert.ok(delivered.every((message) => !message.content.image));
               assert.deepEqual(
                 result.ids,
